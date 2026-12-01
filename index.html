@@ -4757,7 +4757,17 @@ const pkDet=(r)=>{
       d.append(줄);
     });
   }
-  if(!(온||[]).length && !작들.length)
+  /* 문장·성공작이 비어도 「이 값을 쓴 원고」는 늘 보인다 — 근거·문제·방식 갈래를 눌러도 원고가 안 떴다. (2026-12-01) */
+  const 쓴원고=(r.ts||[]).filter(t=>DR[t]&&(!안작||안작.has(t)));
+  쓴원고.sort((a,b)=>{const f=t=>DR[t].st==="성공"?0:DR[t].st==="실패"?2:1; return f(a)-f(b);});
+  if(쓴원고.length){
+    d.append(el("p",{class:"dim sm2",style:"margin:6px 0 4px"},
+      `이 값을 쓴 원고 ${쓴원고.length}편${안작?" (고른 기간에 돈이 쓰인 것)":""} — 성공작 ${쓴원고.filter(t=>DR[t].st==="성공").length}편이 앞입니다`));
+    쓴원고.slice(0,30).forEach(t=>{ const 줄=el("div",{class:"srccard one"});
+      줄.append(소재줄(t),el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부")));
+      d.append(줄); });
+  }
+  if(!(온||[]).length && !작들.length && !쓴원고.length)
     d.append(el("p",{class:"dim"},(r.작||[]).length?"이 값은 문장으로 못 남깁니다 — 그리고 이 기간에 라이브한 성공작이 없습니다(기간 밖 성공작 "+(r.작||[]).length+"편은 가렸습니다).":"이 값에 딸린 문장이 없습니다."));
   /* 담기 — 가설 제안과 같은 바구니를 쓴다 */
   {
