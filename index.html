@@ -2533,6 +2533,7 @@ function viewHome(){
   라이브그리기();
   /* 메타 판 「지금 라이브」 — 원래 표 그대로. 매체를 메타로 두면 이걸 그린다. */
   function 라이브메타(m){
+  m.append(el("p",{class:"dim",style:"margin:0 0 8px"},"지금 라이브 "+AI몇편(D.live.map(r=>r.t))+"."));
   const tb=el("table",{class:"tt"});
   tb.append(el("thead",{},el("tr",{},...["소재","라이브","메인 소구","서브","이번 주 지출","이번 주 매출",
     "이번 주 ROAS","어제 ROAS","이번 주 CPA","이번 주 주문","끝까지 본 비율","평균 시청 초","누적 지출","누적 ROAS","누적 CPA","매체 판정"]
@@ -2546,7 +2547,7 @@ function viewHome(){
     tbody.append(el("tr",{},
       el("td",{},el("button",{class:"lnk",style:"font-weight:700",
         title:r.t+" — 눌러서 미리보기·본문·판정값 보기",
-        onclick:()=>openDraft(r.t)},이름(r.t))),
+        onclick:()=>openDraft(r.t)},이름(r.t)),AI딱지(r.t)),
       el("td",{class:"n",title:ws?`${ws}부터`:""},live?`${live}일`:"—"),
       el("td",{},r.main||"—"),
       el("td",{class:"dim"},(r.subs||[]).join(" · ")||"—"),
@@ -3154,7 +3155,7 @@ function viewIdea(){
       안.append(c2);
       /* 소구를 누르면 그 소구를 쓴 원고 문장이 바로 펼쳐진다 — 「원문」 단추를 또 누르게 하지 않는다. */
       try{ const 원문판=pkDet(Object.assign({},고른,쪽것,{v:고른.v}));
-        if(원문판){ const c0=el("div",{class:"card tight"},
+        if(원문판){ const c0=el("div",{class:"card tight np"},
           el("h3",{},고른.v+" — 쓴 문장"),
           el("p",{class:"note"},"이 소구를 "+쪽키+"으로 쓴 원고의 실제 문장입니다.")); c0.append(원문판); 안.append(c0); } }catch(e){}
       /* 판정 원문과 같은 짜임 — 소구 아래는 문제 · 방식 · 근거 셋뿐이다.
@@ -4466,8 +4467,9 @@ function pkRecount(달){
   const 셈=(ids,쪽,s)=>{const g=ids.filter(i=>쪽.has(i));
     return {n:g.length, w:g.reduce((t,i)=>t+s[i],0)};};
   const SL=new Set(늦), SE=new Set(이);
-  const out=(P.줄||[]).map(r=>{
-    const L=셈(r.ids,SL,sL), E=셈(r.ids,SE,sE);
+  /* 값 하나(소재 번호 ids)의 이전·최근 성적과 판정 — 줄마다, 그리고 소구 아래 근거·워딩 줄에도 같은 셈을 쓴다 */
+  const 줄셈=(ids)=>{
+    const L=셈(ids,SL,sL), E=셈(ids,SE,sE);
     const rL=L.n?L.w/L.n:null, rE=E.n?E.w/E.n:null;
     const d=(rL==null||rE==null||bL==null||bE==null)?null:((rL-bL)-(rE-bE));
     let 어디;
@@ -4476,17 +4478,25 @@ function pkRecount(달){
     else if(E.n>=2&&rL>=bL&&(d||0)>=-0.05) 어디="요즘 된다";
     else if(rL>=bL) 어디="힘이 빠짐";
     else 어디="기저 아래";
+    return {nE:E.n,wE:E.w,nL:L.n,wL:L.w,d:(d==null?null:Math.round(d*1000)/1000),어디:어디};
+  };
+  const out=(P.줄||[]).map(r=>{
+    const 셈값=줄셈(r.ids);
     /* ★원문도 기간을 따라야 한다. 숫자만 다시 세고 원문은 서버가 2달로 뽑아
        둔 것을 그대로 물려주고 있었다 — 1달로 좁혀도 1월에 태운 소재의 문장이
        예시로 떴다. 「이게 1달에 있는 소재냐」는 물음이 그래서 나왔다. (2026-09-08) */
     const 안이름 = new Set(r.ids.filter(i=>SL.has(i)).map(i=>소[i].t));
     const 원문2 = (r.원문||[]).filter(o=>안이름.has(o.소재)||안이름.has(o.d));
-    return Object.assign({},r,{nE:E.n,wE:E.w,nL:L.n,wL:L.w,
-      d:(d==null?null:Math.round(d*1000)/1000), 어디:어디,
+    return Object.assign({},r,셈값,{
       원문:(원문2.length?원문2:[]), 기간밖원문:((r.원문||[]).length-원문2.length),
       ts:r.ids.map(i=>소[i].t).slice(0,80)});
   });
-  return {줄:out, baseE:bE, baseL:bL, nE:이.length, nL:늦.length,
+  const 번호={}; 소.forEach((x,i)=>{번호[x.t]=i;});
+  /* 소구 아래 근거·문제·방식 줄도 고른 기간으로 다시 센다 — 서버가 전기간으로 센 것을 그대로 두면
+     위에서 「되는 소구」라 해도 아래 줄은 전부 「표본 모자람·참고만」으로 떠서 추천이 비었다. (2026-11-30) */
+  const 다시=(r)=>{ const ids=(r.ts||[]).map(t=>번호[t]).filter(i=>i!==undefined);
+    return Object.assign({},r,줄셈(ids),{전체:false}); };
+  return {다시:다시, 줄:out, baseE:bE, baseL:bL, nE:이.length, nL:늦.length,
           끊:끊, 부터:부터, 까지:까지};
 }
 /* 기간을 바꾸면 화면 위에 무엇으로 잰 것인지 적어 둔다 — 안 적으면
@@ -4590,13 +4600,17 @@ const pkStat=(r)=>{
 /* 값을 누르면 — 그 값을 실제로 쓴 문장이 먼저, 그다음 그 안에서 무엇이 되고 있나.
    문장만 덩그러니 두면 「이거 잘된 원고 문장 맞나」를 알 수 없다.
    문장마다 그 소재의 성적을 붙이고, 복사·본문 전부·담기를 같이 둔다. (2026-08-27) */
+/* AI로 만든 소재인지 — 노션 제목 (a이니셜) 표기 기준 */
+const AI딱지=(t)=>{const d=DR[t]; return d&&d.ai?el("span",{class:"pill p-run",style:"margin-left:4px",title:"AI로 만든 소재"},"AI"):null;};
+const AI몇편=(ts)=>{const 고=[...new Set(ts)].filter(t=>DR[t]); const a=고.filter(t=>DR[t].ai).length;
+  return `소재 ${고.length}편 — AI ${a}편 · 일반 ${고.length-a}편`;};
 const 소재줄=(t)=>{
   const d=DR[t];
   if(!d) return el("span",{class:"dim"},t);
   const 결=d.st==="성공"?"g":d.st==="실패"?"b":"dim";
   return el("span",{class:"srcmeta"},
     el("button",{class:"lnk "+결,title:"눌러서 오른쪽에 이 소재 창 열기",
-      onclick:()=>openDraft(t)},d.nm||t),
+      onclick:()=>openDraft(t)},d.nm||t),AI딱지(t),
     el("span",{class:"mk "+(d.st==="성공"?"yes":d.st==="실패"?"no":"none")},d.st),
     el("span",{class:"dim"},` ROAS `),
     el("b",{class:(d.r>=D.cut?"g":"b")},(d.r||0).toFixed(2)),
@@ -4987,7 +5001,10 @@ function viewPick(){
   // 본문은 「메인으로 세울 소구」와 「한 줄 곁들일 소구」가 아예 다른 물건이다.
   if(window.PK==="본문"){
     const 소구칸=S.filter(x=>x.소구별)[0];
-    let 모두=(소구칸&&소구칸.모두)||[];
+    /* 「요즘 된다」「다시 해볼 것」으로 앞에 올라간 소구도 고르는 칸에 같이 둔다 — 서버가 「모두」에서 뺀 것이라,
+       잘 되는 소구가 많아질수록 고를 소구가 줄어들어 착용감 같은 소구를 아예 못 눌렀다. (2026-11-30) */
+    let 모두=[]; if(소구칸){ const 봄=new Set();
+      [].concat(소구칸.이제||[],소구칸.다시||[],소구칸.모두||[]).forEach(r=>{ if(!봄.has(r.v)){봄.add(r.v);모두.push(r);} }); }
     if(RC){
       /* 메인·서브 성적은 고른 기간으로 다시 센 것을 쓴다.
          근거·워딩은 서버가 그 쪽 원고로만 센 것이라 그대로 쓴다. */
@@ -5028,7 +5045,8 @@ function viewPick(){
       const c2=el("div",{});
       // 「근거가 다 기저 아래」와 「근거를 아예 안 달았다」는 다른 얘기다.
       // 뒤엣것은 코딩 구멍이라, 판정이 아니라 사람이 채워야 한다.
-      const 쪽것=고른[쪽키]||{};
+      const 쪽것0=고른[쪽키]||{};
+      const 쪽것=RC?Object.assign({},쪽것0,{근거:(쪽것0.근거||[]).map(RC.다시),문제:(쪽것0.문제||[]).map(RC.다시),방식:(쪽것0.방식||[]).map(RC.다시)}):쪽것0;
       const cv=쪽것.덮음||고른.덮음;
       if(cv&&cv.n){
         const 성긴=cv.빈성수>0||cv.근n*2<cv.n;
@@ -5046,9 +5064,19 @@ function viewPick(){
       안.append(c2);
       /* 소구를 누르면 그 소구를 쓴 원고 문장이 바로 펼쳐진다 — 「원문」 단추를 또 누르게 하지 않는다. */
       try{ const 원문판=pkDet(Object.assign({},고른,쪽것,{v:고른.v}));
-        if(원문판){ const c0=el("div",{class:"card tight"},
+        if(원문판){ const c0=el("div",{class:"card tight np"},
           el("h3",{},고른.v+" — 쓴 문장"),
           el("p",{class:"note"},"이 소구를 "+쪽키+"으로 쓴 원고의 실제 문장입니다.")); c0.append(원문판); 안.append(c0); } }catch(e){}
+      /* 이 소구를 쓴 원고가 어느 것인지 — 고른 기간에 돈이 쓰인 것만, 성공작 먼저 */
+      try{ const 안작=pk기간안(); const 목=(쪽것0.ts||[]).filter(t=>!안작||안작.has(t));
+        const 순=t=>{const d=DR[t]||{}; return d.st==="성공"?0:d.st==="실패"?2:1;};
+        목.sort((a,b)=>순(a)-순(b));
+        const c3=el("div",{class:"card tight np"},el("h3",{},고른.v+" — 이 기간 "+쪽키+"으로 쓴 원고 "+목.length+"편"),
+          el("p",{class:"note"},"성공 "+목.filter(t=>(DR[t]||{}).st==="성공").length+"편 · 이름을 누르면 그 소재 창이 열립니다."));
+        if(!목.length) c3.append(el("p",{class:"dim"},"이 기간에 돈이 쓰인 원고가 없습니다."));
+        목.slice(0,40).forEach(t=>{ const 줄=el("div",{class:"srccard one"}); 줄.append(소재줄(t),
+          el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부"))); c3.append(줄); });
+        안.append(c3); }catch(e){}
       /* 판정 원문과 같은 짜임 — 소구 아래는 문제 · 방식 · 근거 셋뿐이다.
          종류(기전·수치·권위)는 근거 워딩에 이름표로 붙어 있으니 따로 세우지 않는다. */
       [["문제","%s — 무엇이 문제라고 했나","이 소구로 무엇을 문제 삼았나"],
@@ -5828,6 +5856,8 @@ function viewMon(){
         L.append(el("p",{class:"dim sm2"},
           `매체 지출 중 소재 이름이 없어 안 붙은 몫이 있습니다(스파크·인플루언서·검색). 가장 큰 것 ${man(x.sp)}.`)));
     }
+    L.append(el("p",{class:"dim",style:"margin:0 0 6px"},ym+" 돈이 쓰인 "+AI몇편(rs.map(x=>x.t))+
+      (rs.some(x=>!DR[x.t])?` · 원고 없는 광고 ${rs.filter(x=>!DR[x.t]).length}편`:"")+"."));
     L.append(el("div",{class:"kpi"},...["잘됨","보통","안됨","지출 적음"].map(g=>{const a=합[g]||{k:0,c:0,n:0};
       return el("div",{},el("b",{},a.k+"편"),el("span",{},`${g} · 지출 ${man(a.c)} · ROAS ${a.c?(a.n/a.c).toFixed(2):"—"}`));})));
     const 지친=rs.filter(x=>x.g==="안됨"&&x.d&&x.d.st==="성공");
@@ -5838,7 +5868,7 @@ function viewMon(){
       `카페24 내보내기가 ${D.csvuntil}까지라 그 뒤 매출은 API 유추분입니다(확정 아님).`));
     const 보일=cSel.value==="전체"?rs:rs.filter(x=>x.g===cSel.value);
     L.append(table([
-      {h:"소재",l:1,k:r=>이름(r.t),c:r=>el("b",{title:r.t},이름(r.t))},
+      {h:"소재",l:1,k:r=>이름(r.t),c:r=>el("span",{},el("b",{title:r.t},이름(r.t)),AI딱지(r.t))},
       {h:"이 달",k:r=>["안됨","지출 적음","보통","잘됨"].indexOf(r.g),c:r=>el("span",{class:"pill "+PILL[r.g]},r.g)},
       {h:"지출",k:r=>r.c,c:r=>man(r.c)},{h:"매출",k:r=>r.n,c:r=>man(r.n)},
       /* 지출이 0인 줄은 「지출 모름」이다 — 0.00으로 찍으면 성적이 나쁜 것으로 읽힌다 */
