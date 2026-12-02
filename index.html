@@ -2634,24 +2634,47 @@ function viewHome(){
     m.append(el("h3",{},"새 워딩"),
       el("p",{class:"dim",style:"margin:-6px 0 8px"},
         `원고 ${NW.docs}편 본문에서, 최근 ${NW.창}일(${NW.cut}~)에 쓴 원고 ${NW.recent}편에 새로 나오거나 전보다 훨씬 자주 나오는 표현입니다. `+
-        `「새로」는 그 전 원고에 한 번도 없던 것, 「늘어남」은 있었지만 등장률이 4배 이상 오른 것입니다. 비슷한 표현은 한 문장 조각으로 묶었습니다. `+
-        `성적은 그 표현을 쓴 원고 중 광고비가 쓰인 것만 합친 누적 값이라 판정이 아니고 참고용입니다. `+
+        `「새로」는 그 전 원고에 한 번도 없던 것, 「늘어남」은 있었지만 등장률이 4배 이상 오른 것, 「꾸준」은 새롭진 않아도 6편 넘게 꾸준히 쓰는 것입니다. 비슷한 표현은 한 문장 조각으로 묶었습니다. `+
+        `성공률은 그 표현을 쓴 원고 중 성공·실패가 갈린 것만 센 값이고(괄호는 성공/갈린 편수), 판정은 갈린 것이 5편 이상일 때만 추천/금지를 냅니다(나머지는 테스트). `+
         `언제 쓴 원고인지는 노션 만든 날 → 제목 날짜 → 첫 라이브일 순으로 보고, 못 찾으면 예전 것으로 칩니다(날짜 있는 원고 ${NW.dated}/${NW.docs}편).`));
-    const nwSel=el("select",{},el("option",{value:""},"새로 + 늘어남"),el("option",{value:"새로"},"새로 생김"),el("option",{value:"급증"},"늘어남"));
+    /* 판정 — 값(문제·근거·방식)과 같은 문턱: 집행 5편 이상에서 성공률이 기저보다 0.15 위/아래면 추천/금지, 나머지는 테스트 */
+    const nw판정수=r=>((r.st&&r.st["성공"])||0)+((r.st&&r.st["실패"])||0);   /* 판정 밖(아직 못 가른 것)은 분모에서 뺀다 */
+    const nw성공률=r=>nw판정수(r)?((r.st&&r.st["성공"])||0)/nw판정수(r):null;
+    const nw판정=r=>{const s=nw성공률(r); if(s===null||nw판정수(r)<5) return "테스트";
+      return s>=D.base+0.15?"추천":s<=D.base-0.15?"금지":"테스트";};
+    const nwSel=el("select",{},el("option",{value:""},"전부"),el("option",{value:"새로"},"새로 생김"),el("option",{value:"급증"},"늘어남"),el("option",{value:"꾸준"},"꾸준히 씀"),el("option",{value:"집행"},"집행된 것만"));
     const nwQ=el("input",{placeholder:"표현 검색",style:"width:160px"});
     const nwHost=el("div",{style:"max-height:560px;overflow-y:auto"});
+    /* 표현을 누르면 — 그 표현이 든 실제 문장과 성적. 판정은 아직 못 내리니 「테스트」다. */
+    const nwDet=el("div",{class:"card",style:"display:none;margin:8px 0"});
+    const nwOpen=r=>{
+      nwDet.style.display="";nwDet.innerHTML="";
+      nwDet.append(el("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
+        el("span",{class:"pill "+(nw판정(r)==="추천"?"p-ok":nw판정(r)==="금지"?"p-no":"p-dim")},nw판정(r)),el("b",{},r.p),
+        el("span",{class:"dim"},`${r.kind==="새로"?"새로 생김":r.kind==="꾸준"?"꾸준히 씀":"늘어남"} ·최근 ${r.nr}편 · 이전 ${r.no}편`+
+          (r.sp?` · 집행 ${r.집행}편 · 지출 ${man(r.sp)} · ROAS ${r.roas.toFixed(2)}`:" · 아직 집행 없음")),
+        el("button",{class:"lnk",onclick:()=>{nwDet.style.display="none";}},"닫기")));
+      (r.문||[]).forEach(([t,nm,s])=>nwDet.append(el("div",{style:"margin-top:6px"},
+        el("span",{class:"dim"},"“"+s+"”  "),
+        (t&&DR[t])?el("button",{class:"lnk"+(성공원(t)?" g":""),onclick:()=>openDraft(t)},이름(t)):el("span",{class:"dim"},nm),
+        (t&&DR[t])?AI딱지(t):null,(t&&DR[t])?매체딱지(t):null)));
+    };
     const nwDraw=()=>{
       nwHost.innerHTML="";
       const q=nwQ.value.trim();
-      const rs=NW.rows.filter(r=>(!nwSel.value||r.kind===nwSel.value)&&(!q||r.p.includes(q)));
+      const rs=NW.rows.filter(r=>(!nwSel.value||(nwSel.value==="집행"?r.집행>0:r.kind===nwSel.value))&&(!q||r.p.includes(q)));
       nwHost.append(table([
-        {h:"표현",l:1,k:r=>r.p,c:r=>el("b",{},r.p)},
-        {h:"구분",l:1,k:r=>r.kind,c:r=>el("span",{class:"pill "+(r.kind==="새로"?"p-run":"p-dim")},r.kind==="새로"?"새로":"늘어남")},
+        {h:"판정",l:1,tip:"추천 · 테스트 · 금지 — 성공·실패가 갈린 원고 5편 이상에서 성공률이 기저보다 0.15 이상 위면 추천, 아래면 금지",k:r=>nw판정(r),
+         c:r=>{const j=nw판정(r); return el("span",{class:"pill "+(j==="추천"?"p-ok":j==="금지"?"p-no":"p-dim")},j);}},
+        {h:"표현",l:1,k:r=>r.p,c:r=>el("button",{class:"lnk",title:"눌러서 쓴 문장과 성적 보기",onclick:()=>nwOpen(r)},el("b",{},r.p))},
+        {h:"구분",l:1,k:r=>r.kind,c:r=>el("span",{class:"pill "+(r.kind==="새로"?"p-run":"p-dim")},r.kind==="새로"?"새로":r.kind==="꾸준"?"꾸준":"늘어남")},
         {h:"최근 편수",tip:"최근 "+NW.창+"일에 쓴 원고 중 이 표현이 나온 편수",k:r=>r.nr,c:r=>String(r.nr)},
         {h:"이전 편수",tip:"그 전 원고(날짜를 모르는 것 포함) 중 나온 편수",k:r=>r.no,c:r=>String(r.no)},
         {h:"처음 나온 날",k:r=>r.first||"",c:r=>r.first||"—"},
         {h:"집행",tip:"이 표현을 쓴 원고 중 광고비가 쓰인 편수",k:r=>r.집행||0,
          c:r=>el("span",{title:Object.entries(r.st||{}).map(([k,v])=>k+" "+v).join(" · ")},String(r.집행||0))},
+        {h:"성공률",tip:"성공·실패가 갈린 원고 중 성공 비율 (성공 = 누적·14일·어느 매체든 기준 통과)",k:r=>nw성공률(r)===null?-1:nw성공률(r),
+         c:r=>nw성공률(r)===null?"—":el("span",{},pc(nw성공률(r)),el("span",{class:"dim"},` (${(r.st&&r.st["성공"])||0}/${nw판정수(r)})`))},
         {h:"지출",k:r=>r.sp||0,c:r=>r.sp?man(r.sp):"—"},
         {h:"ROAS",tip:"쓴 원고들의 누적 매출 ÷ 지출 (참고용)",k:r=>r.sp?r.roas:-1,
          c:r=>r.sp?el("span",{class:"dim"},r.roas.toFixed(2)):"—"},
@@ -2659,10 +2682,10 @@ function viewHome(){
          c:r=>el("span",{},...r.docs.slice(0,4).flatMap((d,i)=>[i?" · ":"",
            (d[1]&&DR[d[1]])?el("button",{class:"lnk",onclick:()=>openDraft(d[1])},이름(d[1])):el("span",{class:"dim"},d[0])]),
            (r.nr+r.no>4)?el("span",{class:"dim"},` 외 ${r.nr+r.no-4}편`):"")}],
-        rs,{sort:2}));
+        rs,{sort:3}));
     };
     nwSel.addEventListener("input",nwDraw); nwQ.addEventListener("input",nwDraw);
-    m.append(el("div",{class:"bar"},nwSel,nwQ),nwHost); nwDraw();
+    m.append(el("div",{class:"bar"},nwSel,nwQ),nwDet,nwHost); nwDraw();
   }
 
   /* 쌓인 성과 */
@@ -4711,6 +4734,15 @@ function pk기간안(){
   else 소.forEach(x=>{ if(x.d && x.d>=부터 && x.d<=끝) 안.add(x.t); });
   return 안;
 }
+/* 고른 기간에 ROAS 기준을 넘긴 원고 — 기간을 정하면 성공도 그 기간 성적으로 센다. 「전체」면 null(성공원 그대로) */
+function pk기간성공(){
+  const P=(PKT().pool)||{}; const 소=(P.소재||[]);
+  if(!소.length||(!window.PKD&&!window.PKW)) return null;
+  const 마=P.asof||pk날범위()[1], 끝=(window.PKD&&window.PKD.까지)||마;
+  const 부터=(window.PKD&&window.PKD.부터)||pkCut(window.PKW);
+  const 판=pk기간판(부터,끝); if(!판) return null;
+  const 성=new Set(); 소.forEach((x,i)=>{ if(판[i].in&&판[i].s) 성.add(x.t); }); return 성;
+}
 /* 고른 기간에 안 쓴 값(다시 해볼 것·요즘 안 씀)은 예시가 전부 이전 원고다 — 기간으로 거르면 빈 화면이 된다. */
 const pk이전값=(r)=>r.nL===0 && r.nE>0;
 function pk온문장(r){
@@ -4763,11 +4795,17 @@ const pkDet=(r)=>{
   const 쓴원고=(r.ts||[]).filter(t=>DR[t]&&(!안작||안작.has(t)));
   쓴원고.sort((a,b)=>{const f=t=>성공원(t)?0:DR[t].st==="실패"?2:1; return f(a)-f(b);});
   if(쓴원고.length){
-    d.append(el("p",{class:"dim sm2",style:"margin:6px 0 4px"},
-      `이 값을 쓴 원고 ${쓴원고.length}편${안작?" (고른 기간에 돈이 쓰인 것)":""}`));
-    쓴원고.slice(0,30).forEach(t=>{ const 줄=el("div",{class:"srccard one"});
+    /* 원고 목록은 접어 둔다 — 누르면 그 아래에 펼쳐진다. */
+    const 기성=pk기간성공(); const 성n=쓴원고.filter(t=>기성?기성.has(t):성공원(t)).length;
+    const 목록칸=el("div",{style:"display:none"});
+    쓴원고.slice(0,40).forEach(t=>{ const 줄=el("div",{class:"srccard one"});
       줄.append(소재줄(t),el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부")));
-      d.append(줄); });
+      목록칸.append(줄); });
+    const 켜기=el("button",{class:"btn2",style:"margin:6px 0 4px"});
+    const 라벨=()=>`이 값을 사용한 원고 ${목록칸.style.display==="none"?"보기":"접기"} · ${쓴원고.length}편 (${기성?"이 기간 ":""}성공 ${성n}편)${안작?" · 고른 기간에 돈이 쓰인 것":""}`;
+    켜기.textContent=라벨();
+    켜기.addEventListener("click",()=>{목록칸.style.display=목록칸.style.display==="none"?"":"none"; 켜기.textContent=라벨();});
+    d.append(켜기,목록칸);
   }
   if(!(온||[]).length && !쓴원고.length)
     d.append(el("p",{class:"dim"},"이 값에 딸린 문장이 없습니다."));
@@ -5081,16 +5119,7 @@ function viewPick(){
         if(원문판){ const c0=el("div",{class:"card tight np"},
           el("h3",{},고른.v+" — 쓴 문장"),
           el("p",{class:"note"},"이 소구를 "+쪽키+"으로 쓴 원고의 실제 문장입니다.")); c0.append(원문판); 안.append(c0); } }catch(e){}
-      /* 이 소구를 쓴 원고가 어느 것인지 — 고른 기간에 돈이 쓰인 것만, 성공작 먼저 */
-      try{ const 안작=pk기간안(); const 목=(쪽것0.ts||[]).filter(t=>!안작||안작.has(t));
-        const 순=t=>{const d=DR[t]||{}; return 성공원(t)?0:d.st==="실패"?2:1;};
-        목.sort((a,b)=>순(a)-순(b));
-        const c3=el("div",{class:"card tight np"},el("h3",{},고른.v+" — 이 기간 "+쪽키+"으로 쓴 원고 "+목.length+"편"),
-          el("p",{class:"note"},"성공 "+목.filter(t=>성공원(t)).length+"편 · 이름을 누르면 그 소재 창이 열립니다."));
-        if(!목.length) c3.append(el("p",{class:"dim"},"이 기간에 돈이 쓰인 원고가 없습니다."));
-        목.slice(0,40).forEach(t=>{ const 줄=el("div",{class:"srccard one"}); 줄.append(소재줄(t),
-          el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부"))); c3.append(줄); });
-        안.append(c3); }catch(e){}
+      /* 이 소구를 쓴 원고 목록은 위 「쓴 문장」 카드의 「이 값을 사용한 원고 보기」로 합쳤다 */
       /* 판정 원문과 같은 짜임 — 소구 아래는 문제 · 방식 · 근거 셋뿐이다.
          종류(기전·수치·권위)는 근거 워딩에 이름표로 붙어 있으니 따로 세우지 않는다. */
       /* 한 소구 아래 값 전부를 고른 기간·고른 쪽(메인/서브) 원고로 센다.
@@ -5113,17 +5142,32 @@ function viewPick(){
         (쪽것[탭]||[]).forEach(r=>{ if(!봄.has(r.v)) out.push(r); });
         return out;
       };
+      const 전부줄=[];
       [["문제","%s — 문제","이 소구로 무엇을 문제 삼았나"],
        ["근거","%s — 근거","무엇으로 받쳤나. 대괄호는 그 워딩이 무슨 종류인지"],
        ["방식","%s — 방식","무엇을 주장했나"]].forEach(function(kv){
         const rs=pkSort(전줄(kv[0])).slice(0,15);
         if(!rs.length) return;
+        전부줄.push(...rs);
         const c=el("div",{class:"card tight"},
           el("h3",{},kv[1].replace("%s",고른.v)),
           el("p",{class:"note"},kv[2]+" — 고른 기간, "+쪽키+"으로 쓴 원고만 센 값 "+rs.length+"개."));
         c.append(pkTable(rs,"워딩",""));
         안.append(c);
       });
+      /* 「어디까지 정해서 써야 하나」는 전 기간 판정이다 — 기간을 정했으면 그 기간 표에서 새로 말한다. (2026-12-02) */
+      try{
+        const 윗말=안.querySelector(".h3up");
+        if(윗말&&전부줄.length&&(window.PKD||window.PKW)){
+          const 수={추천:0,테스트:0,금지:0}; 전부줄.forEach(r=>{const x=pk표시(pkRec(r)[0]); if(x in 수) 수[x]++;});
+          const 달=window.PKD?`${window.PKD.부터}~${window.PKD.까지}`:`최근 ${window.PKW}달`;
+          윗말.textContent="";
+          윗말.append(el("b",{},"어디까지 정해서 써야 하나 — "),
+            수.추천+수.테스트
+              ? `${달} 기준, 아래 문제·근거·방식에서 추천 ${수.추천}개 · 테스트 ${수.테스트}개 · 금지 ${수.금지}개입니다. 추천·테스트 값 중에서 고르세요.`
+              : `${달} 기준, 추천·테스트로 고를 값이 없습니다(금지 ${수.금지}개, 나머지는 판정 불가). 기간을 늘려 보세요.`);
+        }
+      }catch(e){}
       안.append(el("div",{class:"note"},
         "다른 소구가 궁금하면 위 표에서 소구를 누르세요. 「무엇으로 받칠까」와 "+
         "「어떻게 말할까」는 고른 소구를, 그것도 지금 고른 쪽(메인/서브)으로 쓴 원고 "+
