@@ -4924,7 +4924,7 @@ const pkRow=(r,고름)=>{
       title:어디+" — 눌러서 누적·이번 주·최근 성적 보기",
       onclick:()=>폄({kind:"stat",make:pkStat})},어디),
     값칸,
-    el("span",{class:"ia dim",title:r.ax||""},r.ax||""),
+    el("span",{class:"ia dim",title:r.ax||""},/^(문제|근거|방식)$/.test(r.ax||"")?"":(r.ax||"")),   /* 카드 제목이 이미 「무엇이 문제라고 했나」 등이라 같은 말을 줄마다 또 적지 않는다 */
     pkBar(r), pkNum(r), pkDel(r),
     el("button",{class:"lnk ic",onclick:()=>폄({kind:"det",make:pkDet})},"원문"));
   return row;};
