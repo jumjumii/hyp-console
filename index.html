@@ -4820,7 +4820,8 @@ const pkDet=(r)=>{
     });
   } else {
     /* 판정 문서가 안 가른 축이다. 그 값을 쓴 원고들이 함께 쓴 것으로 대신한다. */
-    const ts=(r.ts||[]).filter(t=>DR[t]&&COD[t]);
+    const _안=pk기간안();   // 고른 기간에 돈이 쓰인 원고만 — 기간 밖 원고가 함께 쓴 값으로 섞이던 것 (2026-12-02)
+    const ts=(r.ts||[]).filter(t=>DR[t]&&COD[t]&&(!_안||_안.has(t)));
     if(ts.length>=4){
       const 볼축=["소구","훅 유형","CTA 갈래","제작 방식","말투(톤)","화자 깊이"]
         .filter(a=>a!==r.axr);
