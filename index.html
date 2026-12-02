@@ -4703,8 +4703,10 @@ function pk기간안(){
   else 소.forEach(x=>{ if(x.d && x.d>=부터 && x.d<=끝) 안.add(x.t); });
   return 안;
 }
+/* 고른 기간에 안 쓴 값(다시 해볼 것·요즘 안 씀)은 예시가 전부 이전 원고다 — 기간으로 거르면 빈 화면이 된다. */
+const pk이전값=(r)=>r.nL===0 && r.nE>0;
 function pk온문장(r){
-  const 안=pk기간안();
+  const 안=pk이전값(r)?null:pk기간안();
   const 거르기=(a)=>{
     if(!안) return a;
     const b=(a||[]).filter(o=>안.has(o.소재)||안.has(o.d));
@@ -4742,10 +4744,11 @@ const pkDet=(r)=>{
         el("button",{class:"lnk ic",onclick:()=>본문펴기(키,줄,o.t)},"본문 전부")));
     d.append(줄);
   });
+  if(pk이전값(r)) d.append(el("p",{class:"note"},"고른 기간엔 안 쓴 값이라, 이전에 쓴 원고의 문장을 보여 줍니다."));
   if(온&&온.length) d.append(el("p",{class:"dim sm2",style:"margin:2px 0 6px"},
     `이 값이 붙은 문장 ${온.length}개를 다 폈습니다 — 성공작이 앞입니다.`));
   /* ★성공작도 기간 안에 라이브한 것만 — 전 기간 상위 몇 편을 그대로 내서 기간 밖 원고가 떴다. (2026-11-25) */
-  const 안작=pk기간안(), 작들=(r.작||[]).filter(w=>!안작||안작.has(w.t)).slice(0,3);
+  const 안작=pk이전값(r)?null:pk기간안(), 작들=(r.작||[]).filter(w=>!안작||안작.has(w.t)).slice(0,3);
   if(작들.length){
     d.append(el("p",{class:"dim sm2",style:"margin:6px 0 4px"},
       (온||[]).length?"이 값을 쓴 성공작":"이 값은 문장으로 못 남깁니다 — 쓴 성공작을 폅니다"));
