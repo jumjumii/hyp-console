@@ -311,6 +311,13 @@ button.mk:hover{filter:brightness(.94);text-decoration:none}
 .lytop{border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;margin:10px 0;background:var(--paper)}
 .lybig{margin:0;font-size:15px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .h3up{margin:7px 0 0;font-size:13.5px;border-top:1px dashed var(--line);padding-top:7px}
+.tgl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:10px 0 6px;padding:10px 12px;
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--rs);cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.tgl:hover{border-color:var(--accent)}
+.tgl .ar{display:inline-block;width:14px;color:var(--accent);font-size:12px}
+.tgl .tt{font-weight:700;font-size:14px}
+.tgl .ch{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tgl .ch.g{color:var(--ok);border-color:var(--ok)}
 .lysay{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--ink2)}
 .h3c{border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:var(--rs);
   padding:10px 12px;margin:0 0 9px;background:var(--paper)}
@@ -1938,7 +1945,7 @@ function bdStep3(m){
   const tb=el("div",{class:"lytab"});
   tb.append(el("div",{class:"bdh3 lyhd"},
     el("span",{},"판정"),el("span",{},"후킹 유형"),el("span",{},"성공률"),
-    el("span",{},"기저 대비"),el("span",{title:"ThruPlay ÷ 노출 — 15초 또는 끝까지 본 비율"},"끝까지"),
+    el("span",{},"평균 대비"),el("span",{title:"ThruPlay ÷ 노출 — 15초 또는 끝까지 본 비율"},"끝까지"),
     el("span",{},"평균 초"),el("span",{},"")));
   tys.forEach(x=>{
     const mk=bdMark({...x, ban:false, split:x.out!=="구분 안 됨"});
@@ -2783,7 +2790,7 @@ function viewWk(){
     const box=el("details",{class:"gbox"},el("summary",{},
       el("b",{},g),el("span",{class:"dim"},` 값 ${rs.length}개 · 갈린 것 ${rs.filter(r=>r.split).length}개`)));
     const t2=el("table",{class:"tt"});
-    t2.append(el("thead",{},el("tr",{},...["축","값","편","성공률","기저대비","지출",
+    t2.append(el("thead",{},el("tr",{},...["축","값","편","성공률","평균대비","지출",
       "이번 주 소재","이번 주 지출","이번 주 ROAS"]
       .map(h=>el("th",{class:/편|성공률|기저|지출|ROAS|소재/.test(h)?"n":""},h)))));
     const b2=el("tbody");
@@ -3130,11 +3137,11 @@ function viewIdea(){
     `기간을 자르지 않아 오래 쌓인 신호가 보입니다 — `+
     `「원고 제안」이 최근 두 달로 잘라 「요즘 되나」를 보는 것과 짝입니다.`));
   m.append(el("div",{class:"note"},
-    "판정은 기저 대비입니다 — 「잘 된다」는 기저보다 10%p 넘게 위, 「기저 위」는 그 위, "+
+    "판정은 평균 대비입니다 — 「잘 된다」는 평균보다 10%p 넘게 위, 「기저 위」는 그 위, "+
     "「안 된다」는 10%p 넘게 아래. 5편이 안 되면 「표본 모자람」으로 둡니다. "+
     "여기서 잘 되는 값이라도 최근에 꺾였을 수 있으니 「원고 제안」과 같이 보세요."));
   m.append(el("p",{class:"dim sm2"},
-    "표 읽는 법 — 「성적」은 성공 편수/그 값을 쓴 편수, 「기저 대비」는 기저보다 얼마나 위인가입니다. "+
+    "표 읽는 법 — 「성적」은 성공 편수/그 값을 쓴 편수, 「평균 대비」는 평균 성공률보다 얼마나 위인가입니다. "+
     "판정을 누르면 누적·이번 주·최근 4주 성적이, 값을 누르면 쓴 문장과 그 안의 갈래가 펴집니다."));
 
   const seg=el("div",{class:"cseg"});
@@ -3735,7 +3742,7 @@ function ideaCard(x){
     el("p",{class:"ival"},x.v),
     bar,
     el("p",{class:"inum"},
-      el("b",{},pc(x.rt)),el("span",{class:"dim"},` ${x.w}/${x.n}편 · 기저대비 `),
+      el("b",{},pc(x.rt)),el("span",{class:"dim"},` ${x.w}/${x.n}편 · 평균대비 `),
       el("span",{class:x.lf>0?"g":"b"},pp(x.lf)),
       el("span",{class:"dim"},` · ${man(x.sp)}`)),
     (x.nE||x.nL)?el("p",{class:"dim sm"},
@@ -4308,9 +4315,9 @@ const PK_NOTE = {
 const PK_MK = {"요즘 된다":"yes", "다시 해볼 것":"maybe", "힘이 빠짐":"maybe",
                "잘 된다":"yes", "기저 위":"maybe", "안 된다":"no",
                "이 소구에 쓰던 것":"", "요즘 안 씀":"none", "표본 모자람":"none",
-               "기저 아래":"none", "기준 아래":"none"};
+               "기저 아래":"none", "기준 아래":"none", "근거 약함":"maybe"};
 const PK_RANK = {"요즘 된다":0, "다시 해볼 것":1, "힘이 빠짐":2,
-                 "표본 모자람":3, "요즘 안 씀":4, "기저 아래":5};
+                 "표본 모자람":3, "요즘 안 씀":4, "기저 아래":5, "근거 약함":2};
 
 /* ★프로모션 화면은 「원고 제안」과 같은 렌더러를 쓰고 자료만 바꿔 문다.
    화면을 복사하면 한쪽만 고치는 일이 반드시 생긴다 — 이미 두 번 겪었다.
@@ -4425,7 +4432,7 @@ function pk내려가기(){
   /* 그린 다음 프레임에 자리가 잡힌다 — 바로 부르면 엉뚱한 데로 간다 */
   requestAnimationFrame(()=>{
     const h=[].slice.call(document.querySelectorAll("#main .card > h3"))
-      .filter(x=>/(무엇으로 받쳤나| — 근거)$/.test(x.textContent||""))[0];
+      .filter(x=>/( — 쓴 문장| — 근거|무엇으로 받쳤나)$/.test(x.textContent||""))[0];
     if(h) h.scrollIntoView({behavior:"smooth",block:"start"});
   });
 }
@@ -4501,8 +4508,8 @@ function pkRecount(달){
     let 어디;
     if(L.n===0) 어디=(E.n>=3&&rE!=null&&bE!=null&&rE>=bE+0.10)?"다시 해볼 것":"요즘 안 씀";
     else if(L.n<2) 어디="표본 모자람";
-    else if(E.n>=2&&rL>=bL&&(d||0)>=-0.05) 어디="요즘 된다";
-    else if(rL>=bL) 어디="힘이 빠짐";
+    /* ★추천은 근거가 있을 때만 — 최근 5편 이상·성공 2편 이상·평균 이상. 3편 중 1편 성공이 「움직임」 덕에 1순위가 되던 것을 막는다. (2026-12-03) */
+    else if(rL>=bL) 어디=(L.n>=5&&L.w>=2)?"요즘 된다":"근거 약함";
     else 어디="기저 아래";
     return {nE:E.n,wE:E.w,nL:L.n,wL:L.w,d:(d==null?null:Math.round(d*1000)/1000),어디:어디};
   };
@@ -4569,9 +4576,9 @@ const pkNum=(r)=>r.전체
       r.nL?el("b",{},r.wL+"/"+r.nL):el("span",{class:"dim"},"안 씀"));
 const pkDel=(r)=>r.전체
   ? el("span",{class:"in2 "+((r.lf||0)>=0?"g":"b")},pp(r.lf||0))
-  : ((r.d===null||r.d===undefined||(!r.wE&&!r.wL))
-      ?el("span",{class:"in2 dim"},"—")
-      :el("span",{class:"in2 "+(r.d>0?"g":"b")},pp(r.d)));
+  : (()=>{ const T=PKT(), 씀=r.nL>0, rt=씀?r.wL/r.nL:(r.nE?r.wE/r.nE:null), b=씀?T.baseL:T.baseE;
+      if(rt===null||b===null||b===undefined) return el("span",{class:"in2 dim"},"—");
+      return el("span",{class:"in2 "+(rt>=b?"g":"b"),title:(씀?"최근":"이전")+" 성공률 − 그 기간 평균"},pp(rt-b)); })();
 /* 판정을 누르면 — 누적·이번주·최근4주·최근12주와 그림. 소구 화면이 하던 것을
    그 자리에서 편다. 원고 제안에서 「그래서 지금 돈이 가고 있나」를 못 보면
    반년 전 성적으로 오늘 쓸 것을 고르게 된다. (2026-08-27) */
@@ -4634,9 +4641,33 @@ const 매체딱지=(t)=>{const d=DR[t]; return (d&&d.mo&&d.mo.length)?el("span",
 const AI딱지=(t)=>{const d=DR[t]; return d&&d.ai?el("span",{class:"pill p-run",style:"margin-left:4px",title:"AI로 만든 소재"},"AI"):null;};
 const AI몇편=(ts)=>{const 고=[...new Set(ts)].filter(t=>DR[t]); const a=고.filter(t=>DR[t].ai).length;
   return `소재 ${고.length}편 — AI ${a}편 · 일반 ${고.length-a}편`;};
-const 소재줄=(t)=>{
+/* 고른 기간 안에서의 이 원고 성적 — 기간을 안 골랐거나 풀에 없으면 null. 원고 제안 화면의 카드가 쓴다. (2026-12-03)
+   카드가 전체 누적 ROAS를 보여 주는데 표·성공 편수는 기간 ROAS로 세서 「표엔 성공인데 카드는 실패」로 읽혔다. */
+let _기간값캐시={k:"",m:null};
+function pk기간값(t){
+  if(!(window.PKW||window.PKD)) return null;
+  const P=(PKT().pool)||{}, 소=P.소재||[]; if(!소.length) return null;
+  const 끝=(window.PKD&&window.PKD.까지)||P.asof||pk날범위()[1];
+  const 부터=(window.PKD&&window.PKD.부터)||pkCut(window.PKW);
+  const k=부터+"|"+끝+"|"+(window.PKSRC||"");
+  if(_기간값캐시.k!==k){ const 판=pk기간판(부터,끝); const m={};
+    if(판) 소.forEach((x,i)=>{m[x.t]=판[i];}); _기간값캐시={k:k,m:판?m:null,부터:부터,끝:끝}; }
+  const o=_기간값캐시.m&&_기간값캐시.m[t]; return o?Object.assign({},o,{부터:_기간값캐시.부터,끝:_기간값캐시.끝,cut:P.cut,min:P.min}):null;
+}
+const 소재줄=(t,기간)=>{
   const d=DR[t];
   if(!d) return el("span",{class:"dim"},t);
+  const 기=기간?pk기간값(t):null;
+  if(기){
+    const 돈없음=!기.in, 로=기.sp?기.nt/기.sp:0, 성2=!돈없음&&기.s;
+    return el("span",{class:"srcmeta"},
+      el("button",{class:"lnk "+(성2?"g":돈없음?"dim":"b"),title:"눌러서 오른쪽에 이 소재 창 열기",onclick:()=>openDraft(t)},d.nm||t),AI딱지(t),
+      el("span",{class:"mk "+(성2?"yes":돈없음?"none":"no")},돈없음?"지출 적음":성2?"성공":"실패"),
+      el("span",{class:"dim"},` 이 기간 ROAS `),
+      el("b",{class:성2?"g":"b"},로.toFixed(2)),
+      el("span",{class:"dim"},` · 이 기간 지출 ${man(기.sp)} · 매출 ${man(기.nt)} · 전체 누적 ROAS ${(d.r||0).toFixed(2)}`
+        +(d.ws?` · 첫 라이브 ${d.ws.slice(2).replace(/-/g,".")}`:"")));
+  }
   const 성=성공원(t);
   const 결=성?"g":d.st==="실패"?"b":"dim";
   return el("span",{class:"srcmeta"},
@@ -4744,7 +4775,7 @@ function pk기간성공(){
   const 성=new Set(); 소.forEach((x,i)=>{ if(판[i].in&&판[i].s) 성.add(x.t); }); return 성;
 }
 /* 고른 기간에 안 쓴 값(다시 해볼 것·요즘 안 씀)은 예시가 전부 이전 원고다 — 기간으로 거르면 빈 화면이 된다. */
-const pk이전값=(r)=>r.nL===0 && r.nE>0;
+const pk이전값=(r)=>r.nL===0;
 function pk온문장(r){
   const 안=pk이전값(r)?null:pk기간안();
   const 거르기=(a)=>{
@@ -4772,6 +4803,18 @@ function pk온문장(r){
   const 온=거르기(out);
   return 온.length?온:거르기(r.원문||[]);
 }
+/* 값 밑에 붙일 실제 문장 한 줄 — 값 이름은 요약이라 원고가 실제로 쓴 말을 같이 보여 준다. 성공 원고 문장을 먼저. */
+function pk예문(r){
+  if(!r.키) return (r.원문&&r.원문[0]&&r.원문[0].t!==r.v)?r.원문[0].t:"";
+  const [part,g,tab,v]=r.키; let best="", bs=-1;
+  (D.ptab||[]).forEach(x=>{
+    if(x.part!==part||x.tab!==tab||x.v!==v||(x.g||"")!==(g||"")) return;
+    Object.entries(x.ev||{}).forEach(e=>{ const sc=(성공원(e[0])?2:0)+((e[1]||[]).length?1:0);
+      if(sc>bs&&(e[1]||[]).length){ bs=sc; best=e[1][0]; } });
+  });
+  if(!best&&(r.원문||[]).length) best=r.원문[0].t;
+  return best;
+}
 const pkDet=(r)=>{
   const d=el("div",{class:"pdet wide"});
   const 온=pk온문장(r);
@@ -4780,31 +4823,37 @@ const pkDet=(r)=>{
     const 키=o.d||o.소재;
     줄.append(el("p",{class:"srcq",title:o.t+" — 눌러서 이 자리에서 본문 펴기",
       onclick:()=>본문펴기(키,줄,o.t)},"「"+o.t+"」"),
-      소재줄(키),
+      소재줄(키,true),
       el("span",{class:"srcbtns"},
         el("button",{class:"lnk ic",onclick:function(){bkCopy(o.t,this);}},"복사"),
         el("button",{class:"lnk ic",onclick:()=>본문펴기(키,줄,o.t)},"본문 전부")));
     d.append(줄);
   });
-  if(pk이전값(r)) d.append(el("p",{class:"note"},"고른 기간엔 안 쓴 값이라, 이전에 쓴 원고의 문장을 보여 줍니다."));
+  if(pk이전값(r)) d.append(el("p",{class:"note"},"고른 기간엔 안 쓴 값이라, 다른 기간에 쓴 원고의 문장을 보여 줍니다."));
   if(온&&온.length) d.append(el("p",{class:"dim sm2",style:"margin:2px 0 6px"},
     `이 값이 붙은 문장 ${온.length}개`));
   /* ★성공작도 기간 안에 라이브한 것만 — 전 기간 상위 몇 편을 그대로 내서 기간 밖 원고가 떴다. (2026-11-25) */
   const 안작=pk이전값(r)?null:pk기간안();
   /* 문장·성공작이 비어도 「이 값을 쓴 원고」는 늘 보인다 — 근거·문제·방식 갈래를 눌러도 원고가 안 떴다. (2026-12-01) */
   const 쓴원고=(r.ts||[]).filter(t=>DR[t]&&(!안작||안작.has(t)));
-  쓴원고.sort((a,b)=>{const f=t=>성공원(t)?0:DR[t].st==="실패"?2:1; return f(a)-f(b);});
+  { const 기정=pk기간성공(); /* 기간을 골랐으면 그 기간 성공이 위로 */
+    쓴원고.sort((a,b)=>{const f=t=>(기정?기정.has(t):성공원(t))?0:DR[t].st==="실패"?2:1; return f(a)-f(b);}); }
   if(쓴원고.length){
     /* 원고 목록은 접어 둔다 — 누르면 그 아래에 펼쳐진다. */
     const 기성=pk기간성공(); const 성n=쓴원고.filter(t=>기성?기성.has(t):성공원(t)).length;
     const 목록칸=el("div",{style:"display:none"});
     쓴원고.slice(0,40).forEach(t=>{ const 줄=el("div",{class:"srccard one"});
-      줄.append(소재줄(t),el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부")));
+      줄.append(소재줄(t,true),el("span",{class:"srcbtns"},el("button",{class:"lnk ic",onclick:()=>본문펴기(t,줄,"")},"본문 전부")));
       목록칸.append(줄); });
-    const 켜기=el("button",{class:"btn2",style:"margin:6px 0 4px"});
-    const 라벨=()=>`이 값을 사용한 원고 ${목록칸.style.display==="none"?"보기":"접기"} · ${쓴원고.length}편 (${기성?"이 기간 ":""}성공 ${성n}편)${안작?" · 고른 기간에 돈이 쓰인 것":""}`;
-    켜기.textContent=라벨();
-    켜기.addEventListener("click",()=>{목록칸.style.display=목록칸.style.display==="none"?"":"none"; 켜기.textContent=라벨();});
+    const 켜기=el("button",{class:"tgl",type:"button"});
+    const 그리기=()=>{ const 열=목록칸.style.display!=="none"; 켜기.textContent="";
+      켜기.append(el("span",{class:"ar"},열?"▾":"▸"),
+        el("span",{class:"tt"},`이 값을 사용한 원고 ${쓴원고.length}편`),
+        el("span",{class:"ch g"},`${기성?"이 기간 ":""}성공 ${성n}편`),
+        안작?el("span",{class:"ch"},"고른 기간에 돈이 쓰인 것만"):null,
+        el("span",{class:"dim sm2",style:"margin-left:auto"},열?"접기":"눌러서 보기")); };
+    그리기();
+    켜기.addEventListener("click",()=>{목록칸.style.display=목록칸.style.display==="none"?"":"none"; 그리기();});
     d.append(켜기,목록칸);
   }
   if(!(온||[]).length && !쓴원고.length)
@@ -4840,7 +4889,7 @@ const pkDet=(r)=>{
       const tb=el("div",{class:"irows"});
       tb.append(el("div",{class:"irow prow ihead"},
         el("span",{},"판정"),el("span",{},""),el("span",{},"어떻게 썼나"),
-        el("span",{},""),el("span",{},"누적 성공률"),el("span",{},"기저 대비"),
+        el("span",{},""),el("span",{},"누적 성공률"),el("span",{},"평균 대비"),
         el("span",{},"최근 4주"),el("span",{},"")));
       b.vs.slice().sort((x,y)=>y.rt-x.rt).slice(0,8).forEach(x=>{
         const mk=wrMark({...x, ban:false}), rr=dpRecent(x.ts,4);
@@ -4881,7 +4930,7 @@ const pkDet=(r)=>{
         const tb=el("div",{class:"irows"});
         tb.append(el("div",{class:"irow prow ihead"},
           el("span",{},""),el("span",{},""),el("span",{},"함께 쓴 값"),
-          el("span",{},"어느 축"),el("span",{},"그중 성공률"),el("span",{},"기저 대비"),
+          el("span",{},"어느 축"),el("span",{},"그중 성공률"),el("span",{},"평균 대비"),
           el("span",{},""),el("span",{},"")));
         함께.forEach(x=>tb.append(el("div",{class:"irow prow"},
           el("span",{}),el("span",{}),
@@ -4919,7 +4968,7 @@ const pkRec=(r)=>{
   const 예전됨 = (rE!==null && bE!==null && rE>=bE);
   if(어디==="요즘 된다") return ["쓰세요","yes"];
   if(어디==="다시 해볼 것") return ["해보세요","maybe"];
-  if(어디==="힘이 빠짐") return ["지켜보세요","maybe"];
+  if(어디==="힘이 빠짐"||어디==="근거 약함") return ["지켜보세요","maybe"];
   if(어디==="기저 아래") return ["빼세요","no"];
   if(어디==="표본 모자람"||어디==="요즘 안 씀")
     return 예전됨?["시험해 볼 것","maybe"]:["굳이","none"];
@@ -4931,8 +4980,8 @@ const pkHead=(값,칸,전체)=>el("div",{class:"irow prow u ihead"},
   el("span",{},칸===undefined?"무엇을 정하는 칸인가":칸),
   el("span",{title:전체?"막대는 성공률. 세로선이 기저":"막대는 성공률. 세로선이 그 기간의 기저"},"성공률"),
   el("span",{},전체?"성적":"이전 → 최근"),
-  el("span",{title:전체?"기저보다 얼마나 위인가":"기저 대비 우위가 얼마나 움직였나"},
-    전체?"기저 대비":"움직임"),
+  el("span",{title:전체?"평균 성공률보다 얼마나 위인가":"최근(안 썼으면 이전) 성공률이 그 기간 평균보다 얼마나 위인가"},
+    "평균 대비"),
   el("span",{},"원문"));
 
 const pkRow=(r,고름)=>{
@@ -4947,9 +4996,11 @@ const pkRow=(r,고름)=>{
     : null;
   const 값칸0 = 고름
     ? (()=>el("span",{},el("button",{class:"iv lnk",title:r.v,onclick:고름.go},r.v),이름표))
-    : (폄=>el("span",{class:"iv"},
+    : (폄=>{ const 예=(!r.전체)?pk예문(r):"";
+        return el("span",{class:"iv"},
         el("button",{class:"lnk",title:r.v+" — 눌러서 쓴 문장과 그 안의 갈래 보기",
-          onclick:()=>폄({kind:"det",make:pkDet})},r.v),이름표));
+          onclick:()=>폄({kind:"det",make:pkDet})},r.v),이름표,
+        예?el("span",{class:"dim sm2",style:"display:block;white-space:normal;font-weight:400;margin-top:2px",title:예},"「"+예.slice(0,70)+(예.length>70?"…":"")+"」"):null);});
   const 권=pkRec(r);
   const 폄=(만들기)=>{
     const o=row.nextSibling;
@@ -4967,7 +5018,7 @@ const pkRow=(r,고름)=>{
     값칸,
     el("span",{class:"ia dim",title:r.ax||""},/^(문제|근거|방식)$/.test(r.ax||"")?"":(r.ax||"")),   /* 카드 제목이 이미 「무엇이 문제라고 했나」 등이라 같은 말을 줄마다 또 적지 않는다 */
     pkBar(r), pkNum(r), pkDel(r),
-    el("button",{class:"lnk ic",onclick:()=>폄({kind:"det",make:pkDet})},"원문"));
+    el("button",{class:"lnk ic",title:고름?"아래 「쓴 문장」 카드로 이동":"",onclick:고름?고름.go:()=>폄({kind:"det",make:pkDet})},고름?"문장 ↓":"원문"));
   return row;};
 
 /* 세우는 차례는 추천 순이다 — 「쓰세요」가 맨 위, 「굳이」가 맨 아래.
@@ -5024,9 +5075,9 @@ function viewPick(){
     "최근 "+T.late[0]+"~"+T.late[T.late.length-1]+" "+T.nL+"편("+pc(T.baseL)+")으로 갈라 잰 것입니다."));
   m.append(el("div",{class:"note wa"},el("b",{},"전기간 성적은 안 봅니다. "),
     "계정 성공률이 "+pc(T.baseE)+"에서 "+pc(T.baseL)+"로 내려앉았습니다. "+
-    "「요즘 된다」는 최근에도 기저 위이면서 안 꺾인 것, "+
+    "「요즘 된다」는 최근 5편 이상·성공 2편 이상이면서 평균 이상인 것, "+
     "「다시 해볼 것」은 예전에 기저보다 10%p 넘게 잘됐는데 최근 "+T.win+"달 동안 한 편도 안 쓴 것, "+
-    "「힘이 빠짐」은 아직 기저 위인데 우위가 5%p 넘게 꺾인 것입니다."));
+    "「근거 약함」은 평균 이상이지만 편수·성공이 적어 추천까지는 못 간 것입니다(테스트로 표시)."));
 
   const seg=el("div",{class:"cseg"});
   Object.keys(PK_TABS).forEach(k=>seg.append(el("button",{class:"csb"+(window.PK===k?" on":""),
@@ -5046,9 +5097,8 @@ function viewPick(){
   m.append(el("p",{class:"lede"},PK_NOTE[window.PK]));
   m.append(el("p",{class:"dim sm2"},
     "표 읽는 법 — 「이전 → 최근」은 성공 편수/그 값을 쓴 편수입니다. "+
-    "「움직임」은 기저 대비 우위가 얼마나 변했나입니다 = (최근 성공률−최근 기저)−(이전 성공률−이전 기저). "+
-    "계정 기저가 "+pc(T.baseE)+"에서 "+pc(T.baseL)+"로 내려앉아, 성공률을 그냥 빼면 전부 하락으로 보입니다. "+
-    "편수가 적으면 크게 튀니 추천 열을 먼저 보세요."));
+    "「평균 대비」는 최근(안 썼으면 이전) 성공률에서 그 기간 전체 평균 성공률을 뺀 값입니다. "+
+    "추천은 평균 대비가 아니라 최근 5편 이상·성공 2편 이상·평균 이상일 때만 붙습니다 — 편수가 적으면 크게 튀니 「이전 → 최근」 편수를 함께 보세요."));
 
   // 본문은 「메인으로 세울 소구」와 「한 줄 곁들일 소구」가 아예 다른 물건이다.
   if(window.PK==="본문"){
@@ -5137,16 +5187,32 @@ function viewPick(){
           const b=e?Object.assign({},e):{v:x.v,ax:탭,키:["본문",고른.v,탭,x.v],종:"",확:0,원문:[],작:[],axr:""};
           b.ts=ts;
           const r2=RC?RC.다시(b):b;
-          if(e||(r2.nE||0)+(r2.nL||0)>=2) out.push(r2);
+          out.push(r2);
         });
         (쪽것[탭]||[]).forEach(r=>{ if(!봄.has(r.v)) out.push(r); });
-        return out;
+        /* ★문장표(D.ptab)는 문장을 손으로 이어 둔 옛 원고만 담는다. 새 원고는 줄 코딩(소구·갈래)에만 있어서
+           1편만 있어도 문제·근거·방식이 떠야 하는데 비어 있었다. 줄 코딩에서 직접 매핑한다 —
+           문제=「문제상황」줄, 근거=「근거」줄, 방식=「주장」줄 가운데 이 소구가 붙은 줄. 값은 실제 문장. (2026-12-03) */
+        /* 방식(비유·사례·권위 같은 말하는 형식)은 줄 코딩에 없다 — 새 원고 줄은 넣지 않는다.
+           「주장」 줄은 그 소구를 받쳐 주는 말이라 근거 카드에 「주장」 이름표로 넣는다(기전·사례·수치와 구분). (2026-12-03) */
+        const 갈맵={문제:["문제상황"],근거:["근거","주장"],방식:[]};
+        const 이미=new Set(); (D.ptab||[]).forEach(x=>{ if(x.part==="본문"&&x.tab===탭&&(x.g||"")===고른.v) (x.ts||[]).forEach(t=>이미.add(t)); });
+        const 줄값={};
+        쪽ts.forEach(t=>{ if(이미.has(t)) return; const dd=DR[t]; if(!dd||!dd.blab) return;
+          dd.blab.forEach((b,i)=>{
+            if(!(갈맵[탭]||[]).includes(b.갈)||!(b.소||[]).includes(고른.v)) return;
+            const 문=String((dd.body||[])[i]||"").replace(/\s+/g," ").trim(); if(!문) return;
+            const o=줄값[문]=줄값[문]||{v:문,ax:탭,키:null,종:탭==="근거"?(b.갈==="주장"?"주장":(b.근||"")):"",확:1,원문:[],작:[],axr:"",ts:[]};
+            if(!o.ts.includes(t)){ o.ts.push(t); o.원문.push({t:문,소재:dd.nm||t,d:t,성:성공원(t)}); } }); });
+        Object.values(줄값).forEach(b=>out.push(RC?RC.다시(b):b));
+        /* 고른 기간에 쓰인 값만 — 기간에 안 쓴 값은 내지 않는다 */
+        return (RC&&(window.PKW||window.PKD))?out.filter(r=>(r.nL||0)>0):out;
       };
       const 전부줄=[];
       [["문제","%s — 문제","이 소구로 무엇을 문제 삼았나"],
        ["근거","%s — 근거","무엇으로 받쳤나. 대괄호는 그 워딩이 무슨 종류인지"],
        ["방식","%s — 방식","무엇을 주장했나"]].forEach(function(kv){
-        const rs=pkSort(전줄(kv[0])).slice(0,15);
+        const rs=pkSort(전줄(kv[0])).slice(0,30);
         if(!rs.length) return;
         전부줄.push(...rs);
         const c=el("div",{class:"card tight"},
