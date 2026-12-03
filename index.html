@@ -599,9 +599,9 @@ button.lnk.ic.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .prow{grid-template-columns:84px 74px minmax(0,1.4fr) minmax(0,.9fr) 66px 148px 54px 42px}
 @media (max-width:1100px){.prow{grid-template-columns:84px 74px minmax(0,1.3fr) minmax(0,.8fr) 0 142px 52px 40px}}
 @media (max-width:820px){.prow{grid-template-columns:80px 0 minmax(0,1.3fr) 0 0 136px 46px 38px}}
-.prow.u{grid-template-columns:84px minmax(0,1.4fr) minmax(0,.9fr) 66px 148px 54px 42px}
-@media (max-width:1100px){.prow.u{grid-template-columns:84px minmax(0,1.3fr) minmax(0,.8fr) 0 142px 52px 40px}}
-@media (max-width:820px){.prow.u{grid-template-columns:80px minmax(0,1.3fr) 0 0 136px 46px 38px}}
+.prow.u{grid-template-columns:84px minmax(0,1.4fr) minmax(0,.9fr) 66px 148px 58px 58px 42px}
+@media (max-width:1100px){.prow.u{grid-template-columns:84px minmax(0,1.3fr) minmax(0,.8fr) 0 142px 54px 54px 40px}}
+@media (max-width:820px){.prow.u{grid-template-columns:80px minmax(0,1.3fr) 0 0 136px 48px 48px 38px}}
 .prow.pk{cursor:pointer}
 .pkgrid{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:16px;
   align-items:start}
@@ -4575,14 +4575,17 @@ const pkBar=(r)=>{
 const pkNum=(r)=>r.전체
   ? el("span",{class:"in2"},el("b",{},r.w+"/"+r.n+"편"),
       el("span",{class:"dim"}," "+pc(r.n?r.w/r.n:0)))
-  : (()=>{
-      /* 움직임 대신 말로 — 이전 기록과 견준 최근 */
-      const rE=r.nE?r.wE/r.nE:null, rL=r.nL?r.wL/r.nL:null;
-      const 말=!r.nL?null:!r.nE?["새로 나옴","g"]:(rL>rE+0.02?["이전보다 ↑","g"]:rL<rE-0.02?["이전보다 ↓","b"]:["이전과 비슷","dim"]);
-      return el("span",{class:"in2"},
-        el("span",{class:"dim"},r.wE+"/"+r.nE+" → "),
-        r.nL?el("b",{},r.wL+"/"+r.nL):el("span",{class:"dim"},"안 씀"),
-        말?el("span",{class:"sm2 "+말[1],style:"display:block;font-size:11px"},말[0]):null); })();
+  : el("span",{class:"in2"},
+      el("span",{class:"dim"},r.wE+"/"+r.nE+" → "),
+      r.nL?el("b",{},r.wL+"/"+r.nL):el("span",{class:"dim"},"안 씀"));
+/* 변화 — 이전 기간 성공률에서 최근 기간 성공률로 얼마나 움직였나(%p). 오르면 +, 내리면 −. 이전에 안 썼으면 「새로」, 최근에 안 썼으면 「—」. */
+const pk변화=(r)=>{
+  if(r.전체) return el("span",{class:"in2 dim"},"—");
+  if(!r.nL) return el("span",{class:"in2 dim",title:"고른 기간에 안 쓴 값"},"—");
+  if(!r.nE) return el("span",{class:"in2 g",title:"이전 기간에는 안 쓰다가 새로 나왔다"},"새로");
+  const d=r.wL/r.nL-r.wE/r.nE, 반=Math.round(d*100);
+  return el("span",{class:"in2 "+(반>0?"g":반<0?"b":"dim"),title:`최근 ${pc(r.wL/r.nL)} − 이전 ${pc(r.wE/r.nE)}`},(반>0?"+":반<0?"−":"")+Math.abs(반)+"%p");
+};
 const pkDel=(r)=>r.전체
   ? el("span",{class:"in2 "+((r.lf||0)>=0?"g":"b")},pp(r.lf||0))
   : (()=>{ const T=PKT(), 씀=r.nL>0, rt=씀?r.wL/r.nL:(r.nE?r.wE/r.nE:null), b=씀?T.baseL:T.baseE;
@@ -4980,6 +4983,7 @@ const pkHead=(값,칸,전체)=>el("div",{class:"irow prow u ihead"},
   el("span",{},전체?"성적":"이전 → 최근"),
   el("span",{title:전체?"평균 성공률보다 얼마나 위인가":"최근(안 썼으면 이전) 성공률이 그 기간 평균보다 얼마나 위인가"},
     "평균 대비"),
+  el("span",{title:"이전 기간 성공률에서 최근 기간 성공률로 얼마나 움직였나 — 오르면 +, 내리면 −"},"변화"),
   el("span",{},"원문"));
 
 const pkRow=(r,고름)=>{
@@ -5013,7 +5017,7 @@ const pkRow=(r,고름)=>{
       onclick:()=>폄({kind:"stat",make:pkStat})},pk표시(권[0])),
     값칸,
     el("span",{class:"ia dim",title:r.ax||""},/^(문제|근거|방식)$/.test(r.ax||"")?"":(r.ax||"")),   /* 카드 제목이 이미 「무엇이 문제라고 했나」 등이라 같은 말을 줄마다 또 적지 않는다 */
-    pkBar(r), pkNum(r), pkDel(r),
+    pkBar(r), pkNum(r), pkDel(r), pk변화(r),
     el("button",{class:"lnk ic",title:고름?"아래 「쓴 문장」 카드로 이동":"",onclick:고름?고름.go:()=>폄({kind:"det",make:pkDet})},고름?"문장 ↓":"원문"));
   return row;};
 
@@ -5094,7 +5098,7 @@ function viewPick(){
   m.append(el("p",{class:"dim sm2"},
     "표 읽는 법 — 「이전 → 최근」은 성공 편수/그 값을 쓴 편수입니다. "+
     "「평균 대비」는 최근(안 썼으면 이전) 성공률에서 그 기간 전체 평균 성공률을 뺀 값입니다. "+
-    "「이전 → 최근」 밑의 말은 이전 기록과 견준 최근입니다(새로 나옴 · 이전보다 ↑ · 이전보다 ↓ · 이전과 비슷). "+
+    "「변화」는 최근 성공률에서 이전 성공률을 뺀 값입니다(+ 오름, − 내림, 이전에 안 썼으면 「새로」). "+
     "추천은 최근 5편 이상·성공 2편 이상·평균 이상일 때만 붙습니다 — 편수가 적으면 크게 튀니 편수를 함께 보세요."));
 
   // 본문은 「메인으로 세울 소구」와 「한 줄 곁들일 소구」가 아예 다른 물건이다.
