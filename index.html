@@ -6331,6 +6331,7 @@ function viewBank(){
     el("div",{class:"scroll"},table([{h:"값",l:1,k:r=>r.v,c:r=>r.v},{h:"원고",k:r=>r.편},{h:"ROAS",k:r=>r.roas??-1,c:r=>ro(r.roas,r.n)},
       {h:"원고 예",l:1,k:r=>"",c:r=>r.원고.join(", ")}],rows,{sort:1}))];
   m.append(...small("타겟 · 갱년기를 넣을까",B.갱년기||[]),...small("문제제기 · 어떤 증상을 말할까 (원고의 주증상)",B.증상||[]));
+  (B.추가||[]).forEach(a=>m.append(...small(a.title,a.rows)));
   const q=el("input",{placeholder:"문장·값 검색",style:"width:160px"});
   const rs=el("select",{},el("option",{value:""},"역할 전체"),...B.역할.map(r=>el("option",{value:r.역},rl(r.역)+" ("+r.값.length+")")));
   const so=el("select",{},...[["n","많이 쓴 순"],["r","ROAS 높은 순 (3편 이상)"]].map(([v,n])=>el("option",{value:v},n)));
@@ -6345,7 +6346,7 @@ function viewBank(){
       vs.forEach(v=>box.append(el("details",{style:"border-bottom:1px solid var(--line);padding:6px 2px"},
         el("summary",{style:"cursor:pointer;display:flex;gap:8px;align-items:center"},el("b",{style:"flex:1;min-width:0"},v.v),
           el("span",{class:"dim sm2"},v.편+"편"),ro(v.roas,v.n)),
-        ...v.ex.map(e=>el("p",{style:"margin:5px 0 5px 12px;font-size:13px;line-height:1.55"},e[0],el("span",{class:"dim sm2"}," · "+e[1])))))); });
+        ...v.ex.map(e=>el("p",{style:"margin:5px 0 5px 12px;font-size:13px;line-height:1.55"},e[0],el("span",{class:"dim sm2"}," · "+e[1]+(e[2]||e[3]||e[4]?" · "+[e[2],e[3],e[4]].filter(Boolean).join(" / "):""))))))); });
     if(!box.children.length) box.append(el("p",{class:"dim"},"해당하는 문장이 없습니다")); };
   [q,rs,so].forEach(x=>x.addEventListener("input",draw)); draw();
 }
