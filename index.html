@@ -692,6 +692,74 @@ button.lnk.ic.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .advrow.sub{margin-left:6px}
 .ainame{color:#8a4fd8!important}
 .aitag{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;font-size:10px;line-height:16px;font-weight:700;color:#fff;background:#8a4fd8;vertical-align:1px}
+/* 원고 제안(샐러그리스) — 글자가 한 글자씩 끊기지 않게: 한글은 단어 단위로, 판정·편수는 줄을 안 바꾼다 */
+.pp-top{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:baseline;margin:2px 0 10px}
+.pp-big{font-size:17px;font-weight:650;white-space:nowrap}
+.pp-sub{font-size:12.5px;color:var(--ink3);margin:2px 0;line-height:1.55;word-break:keep-all;overflow-wrap:break-word}
+.pp-sub select{font-size:12.5px;padding:3px 6px}
+.pp-so{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;align-items:baseline}
+.pp-sl2{font-size:12px;color:var(--ink4);width:52px;flex:none;white-space:nowrap}
+.pp-sot{cursor:pointer;padding:2px 0;border-bottom:2px solid transparent;display:flex;gap:5px;align-items:baseline;white-space:nowrap;color:var(--ink3)}
+.pp-sot span{font-size:11.5px;color:var(--ink4)}
+.pp-sot.on{color:var(--ink);border-bottom-color:var(--ink)}
+.pp-sot.on span{color:var(--ink3)}
+.pp-sot.dim{opacity:.4}
+.pp-st{display:flex;gap:26px;margin:14px 0;border-bottom:1px solid var(--line)}
+.pp-st a{cursor:pointer;font-size:16px;color:var(--ink4);padding:6px 0;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.pp-st a.on{color:var(--ink);font-weight:650;border-bottom-color:var(--ink)}
+.pp-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(236px,1fr);gap:14px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.pp-col{min-width:0}
+.pp-col.wide{grid-column:span 2;min-width:360px}
+.pp-info{margin:0 2px 8px}
+.pp-ct{font-size:12px;color:var(--ink4);margin:0 0 3px;word-break:keep-all}
+.pp-why{font-size:12.5px;color:var(--ink2);margin:0;line-height:1.55;word-break:keep-all;overflow-wrap:break-word}
+.pp-it{display:block;padding:9px 11px;border-radius:10px;margin-bottom:4px;cursor:pointer;border:1px solid transparent}
+.pp-it:hover{background:var(--tint)}
+.pp-it.on{background:var(--tint);border-color:var(--line2)}
+.pp-it.dim{opacity:.6}
+.pp-n{font-size:14px;font-weight:650;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}
+.pp-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:5px;font-size:12px;color:var(--ink3)}
+.pp-nw{white-space:nowrap}
+.pp-lab{white-space:nowrap;font-weight:650;color:var(--ink3)}
+.pp-g{color:var(--ok)}.pp-b{color:var(--run)}.pp-r{color:var(--no)}
+b.pp-g,b.pp-b{font-weight:650}
+.pp-hm{display:inline-flex;gap:2px}
+.pp-hm i{width:9px;height:14px;border-radius:2px;display:block;background:var(--line)}
+.pp-sens{display:block}
+.pp-sen{padding:10px 12px;border-radius:10px;background:var(--tint);margin-bottom:6px}
+.pp-q{margin:0;font-size:13.5px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word}
+.pp-lk{cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.pp-pk{margin-top:7px;font-size:12px;padding:3px 14px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;white-space:nowrap}
+.pp-pk:hover{border-color:var(--ink3)}
+.pp-body{margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line);max-height:320px;overflow:auto}
+.pp-bl{margin:0 0 3px;font-size:12.5px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word;padding:1px 4px;border-radius:4px}
+.pp-bl.hit{background:var(--wa2);color:var(--ink)}
+.pp-bk{margin-top:22px;padding:14px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--paper)}
+.pp-bk h3{font-size:15px;margin:0 0 6px}
+.pp-sl{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word}
+.pp-sl .k{color:var(--ink3);white-space:nowrap}
+.pp-cp{font-size:13px;padding:7px 16px;border-radius:9px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.pp-mxw{overflow-x:auto;margin:0 0 16px}
+.pp-mx{border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.pp-mx th{font-weight:650;text-align:left;padding:4px 8px;white-space:nowrap;color:var(--ink2);font-size:12px}
+.pp-mx td{min-width:44px;text-align:center;padding:7px 6px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp-mx td.e{cursor:default;background:transparent}
+.pp-pl{max-width:820px}
+.pp-evp{margin-bottom:18px}
+.pp-evh{display:flex;gap:14px;align-items:baseline;margin:6px 2px 8px;font-size:14px}
+.pp-al{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--tint)}
+.pp-al .pp-it{padding:6px 8px;margin:0}
+.pp-tag{display:inline-block;font-size:11.5px;font-weight:650;color:var(--no);margin-bottom:4px;white-space:nowrap}
+.pp-q{white-space:pre-line}
+.pp-pd{margin:4px 0 20px;max-width:880px}
+.pp-mx th.lk{cursor:pointer}
+.pp-mx td.on{outline:2px solid var(--ink);outline-offset:-2px}
+.pp-nr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 4px}
+.pp-nb{display:inline-flex;gap:8px;align-items:baseline;cursor:pointer;padding:5px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);font-size:13px;font-weight:650;color:var(--ink);word-break:keep-all}
+.pp-nb:hover{border-color:var(--ink3);background:var(--tint)}
+.pp-nb.on{border-color:var(--ink)}
+.pp-nb b{font-variant-numeric:tabular-nums}
+
 </style>
 
 <div class="wrap">
@@ -6339,12 +6407,343 @@ function viewTree(){
     if(!box.children.length) box.append(el("p",{class:"dim"},"해당하는 값이 없습니다")); };
   [fs,q].forEach(x=>x.addEventListener("input",draw)); draw();
 }
-const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:viewPick,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
+/* ── 원고 제안 · 샐러그리스 (2026-12-04) ──────────────────────────────
+   베이스튠 「원고 제안」의 틀(기간 선택·이전↔최근·성공 편수·쉬는 값·담기)을 깔고, 층을 가변 깊이 트리로 바꿨다.
+   성적은 서버가 굳히지 않는다 — dd(원고×매체×일)에서 고른 기간·성공선으로 이 화면이 그때그때 센다.
+   원고 성공 = 메타·틱톡·구글 중 한 곳이라도 그 기간 지출 10만 원 이상이고 ROAS가 성공선 이상.
+   값 성적 = 그 값을 쓴 원고 중 성공 편수 / 편수 (합산 ROAS를 쓰지 않는다). 평균(기저) = 같은 소구·기간의 전체 성공률.
+   P소재(프로모션)는 분석에서 빼고 첫 탭에 따로 둔다. 후킹·CTA는 소구와 상관없이 전체로 판정하고, 고른 소구에서의 성적은 옆에 따로 보인다. */
+const PPMN={meta:"메타",tiktok:"틱톡",google:"구글"}, PPM=["meta","tiktok","google"], PP_MIN=100000;
+window.PP=window.PP||{main:"전체",sub:"전체",st:null,w:2,cut:1.1,sel:[],selE:{main:[],sub:[]},none:{},pick:{},open:{},pair:null};
+const PP_RANK={"테스트!":-1,"추천":0,"테스트":1,"쓴다면":2,"차이 없음":3,"확인 필요":4,"재검토":5,"참고만":6,"쉬는 값":7,"안 씀":8,"금지":9};
+const PP_LC={"추천":"pp-g","테스트":"pp-b","금지":"pp-r","테스트!":"pp-r"};
+const PP_SOLO="서브 없음";
+let PPC={st:new Map(),wk:new Map(),rng:null};
+const ppP=i=>!!((D.prop.P&&D.prop.P[i])||(D.prop.D&&D.prop.D[i]));
+const ppKind={"P 소재":i=>!!(D.prop.P&&D.prop.P[i]),"드라마형":i=>!!(!(D.prop.P&&D.prop.P[i])&&D.prop.D&&D.prop.D[i])};
+function ppRange(){
+  if(PPC.rng) return PPC.rng; let a="9999-99-99",b=""; const dd=D.dd||{};
+  for(const t in dd) for(const m in dd[t]) for(const d in dd[t][m]){ if(d<a)a=d; if(d>b)b=d; }
+  return PPC.rng=[a,b]; }
+function ppAdd(s,n){ const d=new Date(s+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function ppPeriod(){
+  const [a0,b]=ppRange(); let a;
+  if(!PP.w) a=a0; else { const d=new Date(b+"T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()-PP.w); d.setUTCDate(d.getUTCDate()+1); a=d.toISOString().slice(0,10); }
+  const len=Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
+  return {a,b,pa:PP.w?ppAdd(a,-len):null,pb:PP.w?ppAdd(a,-1):null}; }
+function ppStat(i,a,b){
+  const key=i+"|"+a+"|"+b+"|"+PP.cut; let r=PPC.st.get(key); if(r) return r;
+  const dd=(D.dd||{})[D.prop.원고[i]]||{}; r={in:false,ok:false,mk:[],m:{}};
+  for(const m in dd){ let sp=0,nt=0,od=0;
+    for(const d in dd[m]) if(d>=a&&d<=b){ const v=dd[m][d]; sp+=v[0]; nt+=v[1]; od+=v[2]; }
+    r.m[m]={sp,nt,od};
+    if(sp>=PP_MIN){ r.in=true; if(nt/sp>=PP.cut){ r.ok=true; r.mk.push(m); } } }
+  PPC.st.set(key,r); return r; }
+function ppRoas(i,P){ const s=ppStat(i,P.a,P.b); let b=-1; PPM.forEach(m=>{ const x=s.m[m]; if(x&&x.sp>=PP_MIN) b=Math.max(b,x.nt/x.sp); }); return b; }
+function ppEval(nd,ctx){
+  let e=ctx.memo.get(nd); if(e) return e;
+  let n=0,w=0,nE=0,wE=0; const mc={};
+  nd.ts.forEach(i=>{ if(ctx.ids&&!ctx.ids.has(i)) return;
+    const s=ppStat(i,ctx.P.a,ctx.P.b);
+    if(s.in){ n++; if(s.ok){ w++; s.mk.forEach(m=>{mc[m]=(mc[m]||0)+1;}); } }
+    if(ctx.P.pa){ const s2=ppStat(i,ctx.P.pa,ctx.P.pb); if(s2.in){ nE++; if(s2.ok) wE++; } } });
+  e={n,w,nE,wE,mc,rate:n?w/n:null}; ctx.memo.set(nd,e); return e; }
+function ppGrade(e,base){
+  if(e.n<3) return "참고"; const r=e.rate;
+  if(r>=base*1.25&&e.w>=2) return "좋"; if(r<=base*0.8) return "나쁨"; return "보통"; }
+function ppJudge(nd,ctx){
+  let j=ctx.jm.get(nd); if(j) return j;
+  const e=ppEval(nd,ctx), g=ppGrade(e,ctx.base);
+  const gs=(nd.k||[]).map(c=>[c,ppEval(c,ctx)]).filter(x=>x[1].n>=3).map(x=>[x[0],x[1],ppGrade(x[1],ctx.base)]);
+  const good=gs.filter(x=>x[2]==="좋"), bad=gs.filter(x=>x[2]==="나쁨"), nm=a=>a.slice(0,3).map(x=>x[0].n).join("·");
+  let l,why;
+  if(e.n===0){
+    const rE=e.nE?e.wE/e.nE:null;
+    if(e.nE>=3&&rE>=ctx.baseE+0.10){ l="쉬는 값"; why="이전 기간엔 "+e.wE+"/"+e.nE+"편 성공했는데 이 기간엔 안 썼습니다. 다시 써 볼 만합니다"; }
+    else { l="안 씀"; why="이 기간에 쓴 원고가 없습니다"; } }
+  else if(g==="참고"){ l="참고만"; why="쓴 원고가 "+e.n+"편뿐이라 잘되는지 못되는지 판단을 미룹니다"; }
+  else if(!gs.length){
+    if(g==="좋"){ l="추천"; why="성공률이 전체 평균보다 높습니다"; }
+    else if(g==="나쁨"){ l="금지"; why="성공률이 전체 평균보다 낮습니다"; }
+    else { l="차이 없음"; why="성공률이 전체 평균과 비슷합니다"; } }
+  else if(g==="좋"){
+    if(bad.length){ l="확인 필요"; why="이 값은 잘되는데 안쪽 「"+nm(bad)+"」 쪽은 못됩니다. 코딩이 맞는지 확인하세요"; }
+    else { l="추천"; why="이 값도, 안쪽 값들도 평균보다 잘됩니다"; } }
+  else if(gs.length>=3&&good.length*2>gs.length){ l="재검토"; why="안쪽 "+gs.length+"개 중 "+good.length+"개가 잘됩니다. 묶음이 너무 넓을 수 있습니다"; }
+  else if(good.length){ l="테스트"; why="이 값은 평균 수준인데 안쪽 「"+nm(good)+"」 쪽이 잘됩니다. 안쪽을 눌러 고르세요"; }
+  else {
+    const rs=gs.map(x=>x[1].rate), mx=Math.max(...rs), mn=Math.min(...rs);
+    if(gs.length>=2&&mx>=mn*1.3&&mx>e.rate){ l="쓴다면"; why="이 값은 별로지만, 쓴다면 안쪽 「"+gs.find(x=>x[1].rate===mx)[0].n+"」 쪽이 낫습니다"; }
+    else if(g==="나쁨"){ l="금지"; why="이 값도, 안쪽 값들도 평균보다 못합니다"; }
+    else { l="차이 없음"; why="안쪽 값끼리 성공률 차이가 작습니다"; } }
+  j={l,why,e}; ctx.jm.set(nd,j); return j; }
+/* 후킹·CTA는 전체로 판정하되, 고른 소구에서 한 번도 안 쓴 기법이 전체에선 잘되면 「테스트」를 빨갛게 올린다(ctx.sel = 고른 소구 쪽 집계) */
+function ppJudgeX(nd,ctx){
+  const j=ppJudge(nd,ctx); if(!ctx.sel) return j;
+  const es=ppEval(nd,ctx.sel);
+  if(es.n===0&&(j.l==="추천"||j.l==="테스트"||j.l==="쓴다면")&&j.e.n>=3)
+    return {l:"테스트!",lab:"테스트",why:"전체에선 잘되는데 이 소구에선 안 써 봤습니다. 다른 소구 예시를 보고 옮겨 보세요",e:j.e,es};
+  return Object.assign({},j,{es}); }
+/* 최근 8주 흐름 — 그 주에 그 값을 쓴 원고들의 ROAS(세 매체 중 가장 높은 곳). 성공선 이상일수록 짙다. */
+function ppWeekAgg(i,b){
+  const key=i+"|"+b; let r=PPC.wk.get(key); if(r) return r;
+  const dd=(D.dd||{})[D.prop.원고[i]]||{}; r=[];
+  for(let k=0;k<8;k++){ const end=ppAdd(b,-7*(7-k)), st=ppAdd(end,-6), o={};
+    for(const m in dd){ let sp=0,nt=0; for(const d in dd[m]) if(d>=st&&d<=end){ sp+=dd[m][d][0]; nt+=dd[m][d][1]; } if(sp) o[m]=[sp,nt]; }
+    r.push({st,end,o}); }
+  PPC.wk.set(key,r); return r; }
+function ppHeat(nd,ctx){
+  const cells=[];
+  for(let k=0;k<8;k++){ const agg={}; let st="",end="";
+    nd.ts.forEach(i=>{ if(ctx.ids&&!ctx.ids.has(i)) return; const w=ppWeekAgg(i,ctx.P.b)[k]; st=w.st; end=w.end;
+      for(const m in w.o){ const a=agg[m]=agg[m]||[0,0]; a[0]+=w.o[m][0]; a[1]+=w.o[m][1]; } });
+    let best=null,tip=[];
+    PPM.forEach(m=>{ const a=agg[m]; if(a&&a[0]>=30000){ const r=a[1]/a[0]; tip.push(PPMN[m]+" "+r.toFixed(2)); if(best===null||r>best) best=r; } });
+    cells.push({v:best===null?null:Math.min(best/PP.cut,1.5)/1.5,tip:(st?st.slice(5)+"~"+end.slice(5):"")+(tip.length?" · "+tip.join(" · "):" · 지출 적음")}); }
+  return el("span",{class:"pp-hm"},...cells.map(c=>el("i",{title:c.tip,style:c.v===null?"":"background:var(--ok);opacity:"+(0.18+c.v*0.8).toFixed(2)})));
+}
+function ppMedia(e){
+  const t=PPM.filter(m=>e.mc[m]).map(m=>PPMN[m]+" "+e.mc[m]).join(" · ");
+  return e.w?("성공한 원고 "+e.w+"편 — "+t):"성공한 원고가 없습니다"; }
+function ppSorted(list,ctx){
+  const rk=j=>PP_RANK[j.l], nn=c=>c.n==="소구 없음"?1:0, has=(c,n)=>c.n===n||(c.k||[]).some(k=>has(k,n)), pf=c=>(PP.st==="문제제기"&&PP.main!=="전체"&&!has(c,PP.main))?1:0; return list.map(c=>[c,ppJudgeX(c,ctx)]).sort((x,y)=>pf(x[0])-pf(y[0])||nn(x[0])-nn(y[0])||rk(x[1])-rk(y[1])||((y[1].e.rate||0)-(x[1].e.rate||0))||y[1].e.n-x[1].e.n); }
+function ppResolve(root,ctx,sel){
+  const path=[]; let node=root;
+  for(const name of sel||PP.sel||[]){ const c=(node.k||[]).find(x=>x.n===name); if(!c) break; path.push(c); node=c; }
+  while(node.k&&node.k.length){ const c=ppSorted(node.k,ctx)[0][0]; path.push(c); node=c; }
+  return path; }
+function ppSoLabel(){ return PP.main!=="전체"?PP.main+(PP.sub!=="전체"?" + "+PP.sub:""):(PP.sub!=="전체"?PP.sub:""); }
+function ppItem(nd,ctx,sel,onclick){
+  const j=ppJudgeX(nd,ctx), e=j.e;
+  const pcs=e.n?(e.w+"/"+e.n+"편 · "+Math.round(e.w/e.n*100)+"%"):(e.nE?"이전 "+e.wE+"/"+e.nE+"편":"기록 없음");
+  return el("a",{class:"pp-it"+(sel?" on":"")+(e.n?"":" dim"),title:j.why,onclick},
+    el("div",{class:"pp-n"},nd.n),
+    el("div",{class:"pp-m"},e.n?ppHeat(nd,ctx):null,el("span",{class:"pp-nw"},pcs),el("span",{class:"pp-lab "+(PP_LC[j.l]||"")},j.lab||j.l)),
+    j.es?el("div",{class:"pp-m"},el("span",{class:"pp-nw pp-sub"},ppSoLabel()+" "+j.es.w+"/"+j.es.n+"편")):null);
+}
+/* 이 값을 쓴 원고를 주 소구별로 — 다른 소구에서 잘된 기법·CTA를 가져다 쓸 수 있는지 본다 */
+function ppBySo(nd,P){
+  const O=D.prop, r={};
+  nd.ts.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(!s.in) return;
+    const v=O.메인[i]; if(!v) return; const o=r[v]=r[v]||[0,0]; o[1]++; if(s.ok) o[0]++; });
+  return Object.entries(r).sort((a,b)=>b[1][1]-a[1][1]).map(([v,o])=>v+" "+o[0]+"/"+o[1]).join(" · "); }
+function ppInfo(nd,ctx,title,last){
+  const j=ppJudgeX(nd,ctx), e=j.e, bs=last?ppBySo(nd,ctx.P):"";
+  return el("div",{class:"pp-info"},el("p",{class:"pp-ct"},title),
+    el("p",{class:"pp-why"},el("b",{class:PP_LC[j.l]||""},j.lab||j.l)," ",j.why),
+    last?el("p",{class:"pp-sub"},ppMedia(e)):null,
+    bs?el("p",{class:"pp-sub"},"메인 소구별 "+bs):null,
+    last&&ctx.P.pa&&e.nE?el("p",{class:"pp-sub"},"이전 "+e.wE+"/"+e.nE+"편 → 이번 "+e.w+"/"+e.n+"편"):null);
+}
+/* 원고 전체 — hit 에 든 줄(0부터 센 위치)을 형광펜으로 */
+function ppBodyBox(name,hit){
+  const ls=(D.body&&D.body[name])||[]; const box=el("div",{class:"pp-body"});
+  if(!ls.length){ box.append(el("p",{class:"dim"},"이 원고는 본문이 없습니다.")); return box; }
+  const H=new Set(hit||[]);
+  ls.forEach((ln,i)=>box.append(el("p",{class:"pp-bl"+(H.has(i)?" hit":"")},ln)));
+  if(DR[name]) box.append(el("p",{class:"pp-sub"},el("a",{class:"pp-lk",onclick:()=>openDraft(name)},"소재 창 열기")));
+  return box; }
+/* 원고 이름(전체) + ROAS%를 눌러 원고 전체를 펼친다. 소재 편수·성공 매체는 옆에 작게 */
+function ppCreatives(name){ const d=DR[name]; return d&&d.ads?new Set(d.ads.map(a=>a.n)).size:0; }
+function ppMeta(i,P,open,toggle){
+  const name=D.prop.원고[i], s=ppStat(i,P.a,P.b), nc=ppCreatives(name), full=(DR[name]&&DR[name].nm)||name;
+  return el("div",{class:"pp-nr"},
+    el("a",{class:"pp-nb"+(open?" on":""),onclick:toggle,title:open?"접기":"원고 전체 보기"},full," ",el("b",{class:s.ok?"pp-g":"dim"},s.in?Math.round(ppRoas(i,P)*100)+"%":"지출 적음")),
+    el("span",{class:"pp-sub"},[nc?"소재 "+nc+"편":"",s.in?(s.ok?"성공 "+s.mk.map(m=>PPMN[m]).join("·"):"실패"):""].filter(Boolean).join(" · "))); }
+function ppSentences(nd,ctx,stage){
+  const box=el("div",{class:"pp-sens"}), P=ctx.P, selIds=ctx.sel&&ctx.sel.ids;
+  let rows=(nd.s||[]).filter(x=>!ppP(x[1])&&(!ctx.ids||ctx.ids.has(x[1])));
+  const inP=rows.filter(x=>ppStat(x[1],P.a,P.b).in), 전기간=!inP.length&&rows.length>0; if(inP.length) rows=inP;
+  const out=x=>selIds&&!selIds.has(x[1]);
+  rows=rows.slice().sort((a,b)=>(out(a)?1:0)-(out(b)?1:0)||ppRoas(b[1],P)-ppRoas(a[1],P));
+  if(전기간) box.append(el("p",{class:"pp-sub"},"다른 기간의 문장입니다."));
+  rows.slice(0,30).forEach((x,k)=>{
+    const name=D.prop.원고[x[1]], id=stage+"|"+nd.p+"|"+k+"|"+x[1];
+    const card=el("div",{class:"pp-sen"}); const open=!!PP.open[id];
+    const pb=el("button",{class:"pp-pk",onclick:()=>{ if(PP.pick[id]) delete PP.pick[id]; else PP.pick[id]={st:stage,v:nd.n,p:nd.p,t:x[0],n:name,g:x[3]||""}; viewPropose(); }},PP.pick[id]?"빼기":"담기");
+    const gj=(D.prop.기전[x[1]]||[]);
+    card.append(...[out(x)?el("span",{class:"pp-tag"},"타 소구 예시 · "+(D.prop.메인[x[1]]||"")):null,
+      el("p",{class:"pp-q"},"「"+x[0]+"」"),
+      x[3]&&!stage.startsWith("근거")?el("p",{class:"pp-sub"},"기법 "+x[3]):null,
+      stage.startsWith("근거")&&gj.length?el("p",{class:"pp-sub"},"기전 순서 "+gj.join(" → ")):null,
+      ppMeta(x[1],P,open,()=>{ PP.open[id]=!open; viewPropose(); }),
+      open?ppBodyBox(name,x[2]):null, pb].filter(Boolean));
+    box.append(card); });
+  if(rows.length>30) box.append(el("p",{class:"pp-sub"},"이 밖에 "+(rows.length-30)+"개가 더 있습니다."));
+  if(!rows.length) box.append(el("p",{class:"dim"},"이 값에 딸린 문장이 없습니다."));
+  return box; }
+function ppSlots(){ return ["후킹","문제제기","해결 주장","근거(메인)"].concat(PP.sub!=="전체"&&PP.sub!==PP_SOLO?["근거(서브)"]:[],["CTA"]); }
+function ppBrief(P,ctx,bans){
+  const L=["샐러그리스 광고 원고를 써 주세요. 소구: 메인 "+PP.main+" · 서브 "+PP.sub+" · 기준 기간 "+P.a+"~"+P.b+" · 성공선 ROAS "+Math.round(PP.cut*100)+"% 이상",
+    "순서: 후킹 → 문제제기 → 해결 주장 → 근거 → CTA. 후킹과 CTA는 여러 문장이 한 덩어리입니다. 참고 문장은 그대로 베끼지 말고 같은 뜻의 새 워딩으로 쓰세요.",""];
+  ppSlots().forEach(slot=>{ const it=Object.values(PP.pick).filter(p=>p.st===slot); L.push("["+slot+"]");
+    if(PP.none[slot]){ L.push("  근거 없이 씁니다"); return; }
+    if(!it.length) L.push("  (고른 값 없음)");
+    const by={}; it.forEach(p=>{ (by[p.p]=by[p.p]||{v:p.v,p:p.p.split(">").slice(1).join(" › "),t:[],g:p.g,k:p.p.split(">")}).t.push(p.t); });
+    Object.values(by).forEach(b=>{ L.push("  값: "+b.p); const Z=(D.prop.뜻||{}), st0=b.k[0]; if(b.g&&(st0==="후킹"||st0==="CTA")) L.push("    기법 순서: "+b.g); const mn=st0==="근거"?(Z.근거||{})[b.k[1]]:((Z[st0]||{})[b.k[1]]); if(mn) L.push("    뜻: "+mn); b.t.forEach(t=>L.push("    참고 문장: 「"+t.replace(/\n/g," / ")+"」")); }); });
+  L.push("","[쓰지 말 것] "+(bans.length?bans.join(" / "):"없음"));
+  const BN=D.prop.배운것||[]; if(BN.length){ L.push("","[우리 데이터에서 배운 것 — 상관이지 인과 아님, 위 라벨과 어긋나면 위 라벨이 우선]"); BN.forEach(x=>L.push("  - "+x)); }
+  L.push("","[쓰는 법] 위 값들을 후킹 → 문제제기 → 해결 주장 → 근거 → CTA 순서로 이어 한 편의 대본으로 쓴다. 해결 주장은 문제제기 뒤, 근거 앞에 둔다. 고른 값의 「뜻」대로 쓰되 문장은 새로 쓴다. 한 문장씩 줄을 바꾼다.");
+  return L.join("\n"); }
+function ppCols(root,ctx,sel,setSel,title,slot){
+  const path=ppResolve(root,ctx,sel), cols=el("div",{class:"pp-cols"});
+  for(let d=0;d<path.length;d++){
+    const parent=d===0?root:path[d-1], list=ppSorted(parent.k||[],ctx);
+    const col=el("div",{class:"pp-col"},ppInfo(parent,ctx,d===0?title:parent.n));
+    list.forEach(([c])=>col.append(ppItem(c,ctx,c===path[d],()=>setSel(path.slice(0,d).map(x=>x.n).concat(c.n)))));
+    cols.append(col); }
+  const last=path[path.length-1];
+  if(last&&last.s) cols.append(el("div",{class:"pp-col wide"},ppInfo(last,ctx,last.n+" — 실제 문장",true),ppSentences(last,ctx,slot)));
+  return cols; }
+/* 메인×서브 — 한 원고는 메인 1개, 서브 0~여럿. P소재는 뺀다. 기간 안 모든 원고로 센다(소구 필터와 무관). */
+function ppPairs(P){
+  const O=D.prop, M={}, S={}, MS={}, SOLO={}, WITH={};
+  const add=(o,k,ok)=>{ const a=o[k]=o[k]||[0,0]; a[1]++; if(ok) a[0]++; };
+  O.원고.forEach((_,i)=>{ if(ppP(i)) return; const s=ppStat(i,P.a,P.b); if(!s.in) return; const x=O.메인[i]; if(!x) return; const sb=O.서브[i]||[];
+    add(M,x,s.ok); add(sb.length?WITH:SOLO,x,s.ok);
+    sb.forEach(v=>{ add(S,v,s.ok); add(MS,x+"|"+v,s.ok); }); });
+  let n0=0,w0=0; Object.values(M).forEach(a=>{ n0+=a[1]; w0+=a[0]; });
+  return {M,S,MS,SOLO,WITH,base:n0?w0/n0:0}; }
+function ppPairJudge(n,w,base){ if(n<3) return null; const q=w/n; return q>=base*1.25&&w>=2?"추천":q<=base*0.8?"금지":null; }
+const ppF=a=>a[0]+"/"+a[1]+"편 · "+Math.round(a[0]/a[1]*100)+"%";
+/* 눌러 보지 않아도 알 수 있게: 요즘 오른 것 · 궁합이 좋거나 나쁜 것 · 서브를 붙일지 말지 */
+function ppAlerts(P){
+  const R=ppPairs(P), base=R.base, L=[], T={}, good=(a,b)=>a[1]>=3&&a[0]/a[1]>=base*1.25&&a[0]>=2;
+  const mains=Object.entries(R.M).filter(a=>a[1][1]>=3).map(a=>a[0]);
+  if(P.pa){ const R0=ppPairs({a:P.pa,b:P.pb}), up=(a,b)=>a[1]>=3&&b&&b[1]>=3&&a[0]/a[1]>=b[0]/b[1]+0.2;
+    Object.entries(R.MS).forEach(([k,a])=>{ const b=R0.MS[k]; if(up(a,b)){ const [x,s]=k.split("|");
+      L.push({k:-1,x,s,l:"추천",t:x+" 메인 + "+s+" 서브가 요즘 오름",num:"이전 "+b[0]+"/"+b[1]+" → 이번 "+a[0]+"/"+a[1]+"편",q:a[0]/a[1]}); } });
+    Object.entries(R.S).forEach(([s,a])=>{ const b=R0.S[s]; if(up(a,b)) L.push({k:-1,x:"전체",s,l:"추천",t:s+" 서브가 요즘 오름",num:"이전 "+b[0]+"/"+b[1]+" → 이번 "+a[0]+"/"+a[1]+"편",q:a[0]/a[1]}); }); }
+  mains.forEach(x=>{
+    Object.keys(R.S).forEach(s=>{ if(x===s) return; const c=R.MS[x+"|"+s]||[0,0], j=ppPairJudge(c[1],c[0],base), sa=R.S[s];
+      if(j==="추천") L.push({k:0,x,s,l:"추천",t:x+" 메인에는 "+s+" 서브를 넣기",num:ppF(c),q:c[0]/c[1]});
+      else if(j==="금지") L.push({k:4,x,s,l:"금지",t:x+" 메인에는 "+s+" 서브를 빼기",num:ppF(c),q:c[0]/c[1]});
+      else if(c[1]<3&&sa&&sa[1]>=4&&good(sa)){ const g=T[s]=T[s]||{k:2,x,s,l:"테스트",num:ppF(sa),q:sa[0]/sa[1],ms:[]}; g.ms.push(x); } });
+    const so=R.SOLO[x]||[0,0], wi=R.WITH[x]||[0,0];
+    if(so[1]>=3&&wi[1]>=3){ const qs=so[0]/so[1], qw=wi[0]/wi[1];
+      if(qs>=qw*1.3&&qs>=base) L.push({k:1,x,s:PP_SOLO,l:"추천",t:x+" 메인은 서브 없이 쓰는 쪽이 낫습니다",num:"서브 없음 "+so[0]+"/"+so[1]+" · 서브 있음 "+wi[0]+"/"+wi[1],q:qs});
+      else if(qw>=qs*1.3&&qw>=base) L.push({k:1,x,s:"전체",l:"추천",t:x+" 메인은 서브를 붙이는 쪽이 낫습니다",num:"서브 있음 "+wi[0]+"/"+wi[1]+" · 서브 없음 "+so[0]+"/"+so[1],q:qw}); } });
+  Object.values(T).forEach(g=>{ g.t=g.s+" 서브: 다른 메인에서 잘됨 — "+g.ms.slice(0,4).join("·")+" 메인에 붙여 보기"; L.push(g); });
+  Object.entries(R.S).forEach(([s,sa])=>{ const mn=R.M[s]||[0,0]; if(good(sa)&&mn[1]<3)
+    L.push({k:3,x:s,s:"전체",l:"테스트",t:s+" — 메인으로 써 보기",num:"서브로 "+ppF(sa)+" · 메인으론 "+mn[1]+"편",q:sa[0]/sa[1]}); });
+  return {L:L.sort((a,b)=>a.k-b.k||b.q-a.q),R}; }
+function ppAlertRow(r,go){
+  return el("a",{class:"pp-it",onclick:()=>go(r.x,r.s)},el("div",{class:"pp-n"},r.t),
+    el("div",{class:"pp-m"},el("span",{class:"pp-nw"},r.num),el("span",{class:"pp-lab "+(PP_LC[r.l]||"")},r.l))); }
+/* 원고 한 편 줄: 이름 · 소재 N편 · 성공 매체 · ROAS, 눌러 원고 전체(소구 판단 문장은 형광펜) */
+function ppScriptRow(i,P,hit,extra,note){
+  const name=D.prop.원고[i], id="sr|"+name+"|"+(extra||""), open=!!PP.open[id];
+  return el("div",{class:"pp-sen"},
+    ppMeta(i,P,open,()=>{ PP.open[id]=!open; viewPropose(); }),
+    note?el("p",{class:"pp-sub"},note):null,
+    (D.prop.기전[i]||[]).length&&extra==="pair"?el("p",{class:"pp-sub"},"기전 순서 "+D.prop.기전[i].join(" → ")):null,
+    open?ppBodyBox(name,hit):null); }
+function ppPairDetail(m,P){
+  const O=D.prop, pr=PP.pair; if(!pr) return;
+  const ids=[]; O.원고.forEach((_,i)=>{ if(ppP(i)||O.메인[i]!==pr.x) return; const sb=O.서브[i]||[];
+    if(pr.s===PP_SOLO){ if(sb.length) return; } else if(pr.s!=="전체"&&!sb.includes(pr.s)) return;
+    if(ppStat(i,P.a,P.b).in) ids.push(i); });
+  ids.sort((a,b)=>ppRoas(b,P)-ppRoas(a,P));
+  const w=ids.filter(i=>ppStat(i,P.a,P.b).ok).length, name=pr.x+(pr.s==="전체"?"":" + "+pr.s);
+  const box=el("div",{class:"pp-pd"},el("div",{class:"pp-evh"},el("b",{},name+" — "+ids.length+"편 중 "+w+"편 성공"),
+    el("a",{class:"pp-lk",onclick:()=>{ PP.main=pr.x; PP.sub=pr.s; PP.st=O.단계[0].이름; PP.sel=[]; PP.selE={main:[],sub:[]}; viewPropose(); }},"이 조합으로 문장 고르기")));
+  ids.forEach(i=>{ const h=new Set(((O.hl[i]||{})[pr.x]||[]).concat(pr.s&&pr.s!=="전체"&&pr.s!==PP_SOLO?((O.hl[i]||{})[pr.s]||[]):[])); box.append(ppScriptRow(i,P,[...h],"pair")); });
+  if(!ids.length) box.append(el("p",{class:"pp-sub"},"이 기간에 쓴 원고가 없습니다."));
+  m.append(box); }
+function ppPairView(m,P,A,go){
+  const R=A.R, base=R.base;
+  const mains=Object.entries(R.M).filter(a=>a[1][1]>=3).sort((a,b)=>b[1][1]-a[1][1]).map(a=>a[0]);
+  const subs=Object.entries(R.S).filter(a=>a[1][1]>=3).sort((a,b)=>b[1][1]-a[1][1]).map(a=>a[0]);
+  const pick=(x,s)=>{ PP.pair={x,s}; viewPropose(); };
+  const cell=(c,x,s,tip)=>{ if(!c) return el("td",{class:"e"},"");
+    const v=Math.min((c[0]/c[1])/Math.max(base,0.01),2)/2, on=PP.pair&&PP.pair.x===x&&PP.pair.s===s;
+    return el("td",{class:on?"on":"",onclick:()=>pick(x,s),title:tip+" "+c[0]+"/"+c[1]+"편",style:"background:"+(c[0]?"color-mix(in srgb,var(--ok) "+Math.round(8+v*60)+"%,transparent)":"var(--tint)")+(c[1]<3?";opacity:.55":"")},c[0]+"/"+c[1]); };
+  const tb=el("table",{class:"pp-mx"}); tb.append(el("tr",{},el("th",{},"메인＼서브"),el("th",{},PP_SOLO),...subs.map(s=>el("th",{},s))));
+  mains.forEach(x=>{ const mm=R.M[x], row=el("tr",{},el("th",{class:"lk",onclick:()=>pick(x,"전체")},x,el("span",{class:"pp-sub"}," "+mm[0]+"/"+mm[1])));
+    row.append(cell(R.SOLO[x],x,PP_SOLO,x+" 단독"));
+    subs.forEach(s=>row.append(x===s?el("td",{class:"e"},""):cell(R.MS[x+"|"+s],x,s,x+" + "+s))); tb.append(row); });
+  m.append(el("div",{class:"pp-mxw"},tb));
+  ppPairDetail(m,P);
+  const box=el("div",{class:"pp-pl"}); A.L.slice(0,24).forEach(r=>box.append(ppAlertRow(r,go)));
+  if(!A.L.length) box.append(el("p",{class:"pp-sub"},"이 기간엔 판정할 조합이 없습니다."));
+  m.append(box); }
+/* 분석에서 뺀 소재 — P소재(할인·품절을 파는 프로모션)와 드라마형(상황극). 어떤 소구·상황·대사가 잘되는지가 중요하지 문장을 참고할 소재가 아니라서 따로 본다 */
+function ppOutView(m,P,kind){
+  const O=D.prop, ids=[]; O.원고.forEach((_,i)=>{ if(ppKind[kind](i)) ids.push(i); });
+  ids.sort((a,b)=>ppRoas(b,P)-ppRoas(a,P));
+  const note=kind==="P 소재"?"제목 유형이 P로 끝나는 프로모션 소재입니다":"형식이 상황극인 원고입니다. 어떤 상황·소구가 잘되는지를 봅니다";
+  const box=el("div",{class:"pp-pd"},el("div",{class:"pp-evh"},el("b",{},kind+" "+ids.length+"편"),el("span",{class:"pp-sub"},note+". 다른 탭의 분석에서는 뺐습니다")));
+  ids.forEach(i=>box.append(ppScriptRow(i,P,((O.hl[i]||{})[O.메인[i]]||[]),kind,O.메인[i]||"")));
+  m.append(box); }
+function viewPropose(){
+  const m=$("#main"); m.innerHTML=""; const O=D.prop, 단계=O.단계, 탭들=["P 소재","드라마형","궁합",...단계.map(s=>s.이름)];
+  PP.selE=PP.selE||{main:[],sub:[]}; PP.none=PP.none||{};
+  if(!탭들.includes(PP.st)){ PP.st="궁합"; PP.sel=[]; }
+  ["main","sub"].forEach(k=>{ if(!PP[k]) PP[k]="전체"; });
+  const P=ppPeriod(), cnt=a=>{ const c={}; a.forEach((l,i)=>{ if(ppP(i)) return; [].concat(l||[]).forEach(v=>{ if(v) c[v]=(c[v]||0)+1; }); }); return Object.entries(c).sort((x,y)=>y[1]-x[1]).map(x=>x[0]); };
+  const 메인들=cnt(O.메인), 서브들=cnt(O.서브);
+  const reset=()=>{ PP.sel=[]; PP.selE={main:[],sub:[]}; };
+  const go=(x,s)=>{ PP.main=x||"전체"; PP.sub=s||"전체"; PP.st=단계[0].이름; reset(); viewPropose(); };
+  const mkctx=ov=>{ const f=Object.assign({main:PP.main,sub:PP.sub},ov), all=f.main==="전체"&&f.sub==="전체", ids=new Set();
+    O.원고.forEach((_,i)=>{ if(ppP(i)) return; if(f.main!=="전체"&&O.메인[i]!==f.main) return; const sb=O.서브[i]||[];
+      if(f.sub===PP_SOLO){ if(sb.length) return; } else if(f.sub!=="전체"&&!sb.includes(f.sub)) return; ids.add(i); });
+    let n=0,w=0,nE=0,wE=0;
+    ids.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(s.in){n++; if(s.ok)w++;}
+      if(P.pa){ const s2=ppStat(i,P.pa,P.pb); if(s2.in){nE++; if(s2.ok)wE++;} } });
+    return {P,ids,all,memo:new Map(),jm:new Map(),n,w,base:n?w/n:0,baseE:nE?wE/nE:0}; };
+  const ctx=mkctx({}), ctxAll=mkctx({main:"전체",sub:"전체"});
+  if(!ctx.all) ctxAll.sel=ctx;
+  const cxOf=n=>(n==="CTA"||n==="후킹")?ctxAll:ctx;
+  m.append(el("p",{class:"eyebrow"},"트렌드와 가설"),el("h2",{},"원고 제안"));
+  const sel1=el("select",{onchange:e=>{ PP.w=+e.target.value; viewPropose(); }},...[[1,"최근 1달"],[2,"최근 2달"],[3,"최근 3달"],[0,"전체"]].map(([v,t])=>el("option",{value:v,...(PP.w===v?{selected:""}:{})},t)));
+  const inp=el("input",{type:"number",value:Math.round(PP.cut*100),step:"5",min:"1",style:"width:64px",
+    onchange:e=>{ const v=parseFloat(e.target.value); if(v>0) PP.cut=v/100; viewPropose(); }});
+  m.append(el("div",{class:"pp-top"},
+    el("span",{class:"pp-big",title:"성공 = 메타·틱톡·구글 중 한 곳이라도 그 기간 지출 10만 원 이상, ROAS가 성공선 이상. P소재·드라마형은 뺀 숫자"},"원고 "+ctxAll.n+"편 중 "+ctxAll.w+"편 성공 ("+(ctxAll.n?Math.round(ctxAll.w/ctxAll.n*100):0)+"%)"),
+    el("span",{class:"pp-sub"},"기간 ",sel1),el("span",{class:"pp-sub"},"성공선 ROAS ",inp,"%"),
+    el("span",{class:"pp-sub"},P.a.slice(5)+" ~ "+P.b.slice(5)),el("span",{class:"pp-sub"},"초록 칸 = 최근 8주(왼쪽이 오래된 주). 그 주 ROAS가 높을수록 진합니다")));
+  const mkTabs=()=>{ const tabs=el("div",{class:"pp-st"});
+    탭들.forEach(t=>tabs.append(el("a",{class:t===PP.st?"on":"",onclick:()=>{ PP.st=t; PP.sel=[]; viewPropose(); }},t,((t==="CTA"||t==="후킹")&&!ctx.all)?el("span",{class:"pp-sub",title:"후킹 기법과 CTA는 소구와 상관없이 전체 원고로 판정하고, 고른 소구에서의 성적은 따로 적습니다"}," 전체 기준"):null)));
+    return tabs; };
+  if(PP.st==="P 소재"||PP.st==="드라마형"){ m.append(mkTabs()); ppOutView(m,P,PP.st); return; }
+  const soRow=(라벨,키,목록,extra)=>{ const r=el("div",{class:"pp-so"},el("span",{class:"pp-sl2"},라벨));
+    ["전체",...(extra||[]),...목록].forEach(v=>{ const c=mkctx({[키]:v});
+      r.append(el("a",{class:"pp-sot"+(PP[키]===v?" on":"")+(c.n?"":" dim"),onclick:()=>{ PP[키]=v; reset(); viewPropose(); }},el("b",{},v),el("span",{},c.w+"/"+c.n))); });
+    m.append(r); };
+  soRow("메인","main",메인들); soRow("서브","sub",서브들,[PP_SOLO]);
+  const A=ppAlerts(P);
+  if(PP.st!=="궁합"&&A.L.length){ const al=el("div",{class:"pp-al"},el("p",{class:"pp-ct"},"요즘 눈에 띄는 것"));
+    A.L.slice(0,4).forEach(r=>al.append(ppAlertRow(r,go))); m.append(al); }
+  m.append(mkTabs());
+  if(PP.st==="궁합"){ ppPairView(m,P,A,go); return; }
+  const root=단계.find(s=>s.이름===PP.st).트리;
+  const evPanel=(slot,cx,key,label)=>{ const none=!!PP.none[slot], w=el("div",{class:"pp-evp"});
+    w.append(el("div",{class:"pp-evh"},el("b",{},slot+(label&&label!=="전체"?" — "+label:"")),
+      el("a",{class:"pp-lk",onclick:()=>{ PP.none[slot]=!none; if(!none) Object.keys(PP.pick).forEach(k=>{ if(PP.pick[k].st===slot) delete PP.pick[k]; }); viewPropose(); }},none?"근거 쓰기":"근거 없이")));
+    if(none) w.append(el("p",{class:"pp-sub"},"이 자리는 근거 없이 씁니다."));
+    else w.append(ppCols(root,cx,PP.selE[key],v=>{ PP.selE[key]=v; viewPropose(); },"근거 전체",slot));
+    m.append(w); };
+  if(PP.st==="근거"){ evPanel("근거(메인)",mkctx({sub:"전체"}),"main",PP.main); if(PP.sub!=="전체"&&PP.sub!==PP_SOLO) evPanel("근거(서브)",mkctx({main:"전체"}),"sub",PP.sub); }
+  else m.append(ppCols(root,cxOf(PP.st),PP.sel,v=>{ PP.sel=v; viewPropose(); },PP.st+" 전체",PP.st));
+  const bans=[]; 단계.forEach(s=>{ const cc=cxOf(s.이름), walk=(nd,names)=>{ const j=ppJudge(nd,cc); if(j.l==="금지"&&j.e.n>=3){ bans.push(s.이름+" › "+names.join(" › ")); return; } (nd.k||[]).forEach(c=>walk(c,names.concat(c.n))); }; (s.트리.k||[]).forEach(c=>walk(c,[c.n])); });
+  const bk=el("div",{class:"pp-bk"},el("h3",{},"원고 뼈대"));
+  ppSlots().forEach(slot=>{ const it=Object.entries(PP.pick).filter(([,p])=>p.st===slot);
+    bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},slot),
+      el("span",{},...(PP.none[slot]?[el("span",{},"근거 없이 씁니다")]:it.length?it.flatMap(([id,p])=>[el("div",{},el("b",{},p.v)," — 「"+p.t.replace(/\n/g," / ")+"」 ",el("a",{class:"pp-lk",onclick:()=>{ delete PP.pick[id]; viewPropose(); }},"빼기"))]):[el("span",{class:"dim"},"아직 안 담음")])))); });
+  bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"쓰지 말 것"),el("span",{class:"pp-r"},bans.length?bans.slice(0,14).join(" / "):"없음")));
+  const cp=el("button",{class:"pp-cp",onclick:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(ppBrief(P,ctx,bans)); }catch(e){} cp.textContent="복사됨"; setTimeout(()=>{cp.textContent="AI에게 줄 지시문 복사";},1400); }},"AI에게 줄 지시문 복사");
+  if((D.prop.배운것||[]).length) bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"배운 것"),el("span",{class:"pp-sub"},(D.prop.배운것||[]).map(x=>x.replace(/\(상관\).*$/,"(상관)")).join(" / ").slice(0,0)+"지시문에 "+D.prop.배운것.length+"줄 같이 들어갑니다")));
+  bk.append(el("div",{style:"margin-top:10px"},cp));
+  m.append(bk);
+}
+
+const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:()=>((D.prop&&D.prop.단계)?viewPropose():viewPick()),promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
   drafts:viewDrafts,perf:viewPerf,mon:viewMon,place:viewPlace};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 function boot(data){
   D=data; COD=D.jcod; DR=Object.fromEntries(D.drafts.map(d=>[d.t,d]));
   BANS=(D.hyps||[]).filter(h=>h.dir==="금지"&&h.ax&&h.val);
+  document.querySelectorAll("nav button[data-v=bank],nav button[data-v=tree]").forEach(x=>{x.style.display=(D.prop&&D.prop.단계)?"none":"";});
   $("#navsub").textContent=`${D.asof} · 판정 ${D.n}편 · 기저율 ${pc(D.base)}`;
   /* 목차의 숫자는 굳혀 두면 반드시 틀린다 — 「소재 189편」인 채로 210편이었다. */
   { const b=$("#navDrafts"); if(b) b.textContent=`소재 ${D.drafts.length}편`; }
