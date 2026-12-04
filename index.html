@@ -710,6 +710,7 @@ button.lnk.ic.on{background:var(--ok);border-color:var(--ok);color:#fff}
   <button data-v="build">빌더</button>
   <button data-v="draft">원고 검증</button>
   <button data-v="bank">문장 뱅크</button>
+  <button data-v="tree">층별 성과</button>
   <div class="lab">4 · 아카이브</div>
   <button data-v="drafts" id="navDrafts">소재</button>
   <div class="lab">5 · 전지표 판정</div>
@@ -2483,108 +2484,49 @@ function viewHome(){
     "평균 시청 초":"이번 주 영상을 본 평균 시간(초). 메타가 주는 평균 시청 시간을 노출 수로 가중해 합친 값",
     "누적 지출":"라이브 첫날부터 오늘까지","누적 ROAS":"라이브 첫날부터 오늘까지 매출 ÷ 지출","누적 CPA":"라이브 첫날부터 오늘까지 지출 ÷ 주문",
     "매체 판정":"메타·구글·틱톡 칸마다 따로 낸 판정(잘됨·안됨·가능성·매체형…). 마우스를 올리면 매체별 숫자"};
-  const 라이브매체 = ["meta"].concat([...new Set((D.mlive||[]).map(x=>x.media))]
-    .filter(m=>m!=="meta").sort());
-  const lvSel = el("select",{},...라이브매체.map(m=>el("option",{value:m},
-    {meta:"메타",google:"구글",tiktok:"틱톡"}[m]||m)));
+  /* 지금 라이브 — 「전체」가 기본. 메타·틱톡·구글을 합치지 않고 소재마다 매체별 한 줄씩. 열은 어느 매체를 골라도 같다. (2026-12-04)
+     한 매체만 골라도 맨 왼쪽 칸에 매체 이름이 뜬다. 영상 지표(끝까지·평균 초)·CPA·판정 열은 뺐다(사용자 지시). */
+  const 매체이름 = {meta:"메타",tiktok:"틱톡",google:"구글"}, 매체순 = ["meta","tiktok","google"];
+  const lvSel = el("select",{},el("option",{value:""},"전체"),...매체순.map(k=>el("option",{value:k},매체이름[k])));
+  const lvSo = el("select",{},...[["w","금주 지출 큰 순"],["r","금주 ROAS 높은 순(30만 이상)"],["c","누적 지출 큰 순"]].map(([v,n])=>el("option",{value:v},n)));
   const lvHost = el("div");
-  m.append(el("div",{class:"bar"},el("h3",{style:"margin:0"},"지금 라이브"),lvSel),lvHost);
+  m.append(el("div",{class:"bar"},el("h3",{style:"margin:0"},"지금 라이브"),lvSel,lvSo),lvHost);
   const 라이브그리기 = () => {
     lvHost.innerHTML = "";
-    if(lvSel.value!=="meta"){
-      const 이름2={google:"구글",tiktok:"틱톡"}[lvSel.value]||lvSel.value;
-      const rs=(D.mlive||[]).filter(x=>x.media===lvSel.value)
-        .map(x=>({t:x.draft,w:x.w,y:x.y,c:x.c,d0:x.d0,d1:x.d1,days:x.days,밖:x.out}))
-        .sort((a,b)=>b.w.sp-a.w.sp);
-      const 끝=(D.mnow&&D.mnow[lvSel.value])?D.mnow[lvSel.value].cum.last:null;
-      lvHost.append(el("p",{class:"dim",style:"margin:0 0 6px"},
-        `${이름2}에서 최근 7일에 돈이 간 ${rs.length}편입니다. `+
-        (끝&&끝<D.asof?`자료는 ${짧은날(끝)}까지 — 그 뒤는 보고서를 넣으면 붙습니다. `:"")+
-        "판정은 메타 기준입니다."));
-      /* ★열을 메타판과 <같게> 둔다. 다르면 두 표를 견주다가 헷갈린다(사용자 지시).
-         영상 지표(끝까지·평균 초)는 메타 API에서만 오므로 「—」로 두고 까닭을 적는다. */
-      lvHost.append(table([
-        {h:"소재",l:1,k:r=>이름(r.t),c:r=>DR[r.t]
-            ?el("button",{class:"lnk",style:"font-weight:700",
-               title:r.t+" — 눌러서 미리보기·본문·판정값 보기",onclick:()=>openDraft(r.t)},이름(r.t))
-            :el("b",{title:"원고가 없는 광고입니다"},r.t)},
-        {h:"라이브",k:r=>r.days,c:r=>el("span",{title:r.d0?`${r.d0}부터 ${이름2}에서 집행`:""},
-            r.days?`${r.days}일`:"—")},
-        {h:"매체 판정",tip:"팀 기준을 넘긴 매체 — 없으면 빈칸. 마우스를 올리면 매체별 성적",k:r=>매체성공(r.t).join(" "),c:r=>매체판정(r.t)},
-        {h:"메인 소구",k:r=>메인소구(r.t)||"",c:r=>메인소구(r.t)||"—"},
-        {h:"서브",k:r=>서브소구(r.t).join(" "),c:r=>el("span",{class:"dim"},서브소구(r.t).join(" · ")||"—")},
-        {h:"이번 주 지출",k:r=>r.w.sp,c:r=>man(r.w.sp)},
-        {h:"이번 주 매출",tip:"최근 7일 카페24 귀속 매출",k:r=>r.w.nt,c:r=>man(r.w.nt)},
-        {h:"이번 주 ROAS",tip:"이번 주 매출 ÷ 이번 주 지출",k:r=>r.w.roas,c:r=>el("span",{class:"n "+(r.w.sp<300000?"dim":(r.w.roas>=D.cut?"g":"b")),
-            title:r.w.sp<300000?"이번 주 지출이 30만원이 안 됩니다 — 숫자가 튑니다":""},r.w.roas.toFixed(2))},
-        {h:"어제 ROAS",k:r=>(r.y.sp?r.y.roas:-1),c:r=>r.y.sp
-            ?el("span",{class:r.y.sp>=100000?(r.y.roas>=D.cut?"g":"b"):"dim",
-               title:r.y.sp<100000?`어제 지출 ${man(r.y.sp)} — 적어서 숫자가 튑니다`:""},
-               r.y.roas.toFixed(2)):el("span",{class:"dim"},"—")},
-        {h:"이번 주 CPA",tip:"그 매체 지출 ÷ 카페24 귀속 주문수",
-         k:r=>(r.w.od?r.w.sp/r.w.od:-1),
-         c:r=>r.w.od?num(Math.round(r.w.sp/r.w.od))+"원":el("span",{class:"dim"},"—")},
-        {h:"이번 주 주문",tip:"최근 7일 카페24 귀속 주문수",k:r=>r.w.od,c:r=>num(r.w.od)},
-        {h:"끝까지 본 비율",tip:"메타 API에서만 오는 값입니다",k:()=>-1,c:()=>el("span",{class:"dim"},"—")},
-        {h:"평균 시청 초",tip:"메타 API에서만 오는 값입니다",k:()=>-1,c:()=>el("span",{class:"dim"},"—")},
-        {h:"누적 지출",k:r=>r.c.sp,c:r=>el("span",{class:"dim"},man(r.c.sp))},
-        {h:"누적 ROAS",k:r=>r.c.roas,c:r=>el("span",{class:"dim"},r.c.roas.toFixed(2))},
-        {h:"누적 CPA",k:r=>(r.c.od?r.c.sp/r.c.od:-1),
-         c:r=>el("span",{class:"dim"},r.c.od?num(Math.round(r.c.sp/r.c.od))+"원":"—")},
-        {h:"판정",tip:"판정은 메타 기준입니다 — 매체를 바꿔도 그대로입니다",
-         k:r=>(DR[r.t]?DR[r.t].st:""),c:r=>DR[r.t]
-            ?el("span",{class:"pill "+(SP[DR[r.t].st]||"p-dim")},결(DR[r.t])||DR[r.t].st)
-            :el("span",{class:"dim"},r.밖||"원고 없음")}],
-        rs,{sort:5}));
-      return;
-    }
-    라이브메타(lvHost);
+    const 영={sp:0,nt:0,od:0,roas:0}, G={};
+    D.live.forEach(r=>{ const ws=(DR[r.t]||{}).ws;
+      (G[r.t]=G[r.t]||{}).meta={w:r.w,y:r.y||영,c:r.c,
+        days:ws?Math.max(1,Math.round((new Date(D.asof.replace(/-/g,"/"))-new Date(ws.replace(/-/g,"/")))/864e5)+1):null,d0:ws}; });
+    (D.mlive||[]).forEach(x=>{ if(!매체이름[x.media]) return; (G[x.draft]=G[x.draft]||{})[x.media]={w:x.w,y:x.y||영,c:x.c,days:x.days,d0:x.d0}; });
+    const 보임=lvSel.value?[lvSel.value]:매체순;
+    let L=Object.entries(G).map(([t,mm])=>({t,rows:보임.filter(k=>mm[k]&&(mm[k].w.sp||mm[k].y.sp||mm[k].c.sp)).map(k=>({k,...mm[k]}))})).filter(g=>g.rows.length);
+    const sum=(g,f)=>g.rows.reduce((a,r)=>a+f(r),0);
+    const bw=g=>Math.max(-1,...g.rows.filter(r=>r.w.sp>=3e5).map(r=>r.w.roas));
+    L.sort((a,b)=>lvSo.value==="r"?bw(b)-bw(a):lvSo.value==="c"?sum(b,r=>r.c.sp)-sum(a,r=>r.c.sp):sum(b,r=>r.w.sp)-sum(a,r=>r.w.sp));
+    const 끝=k=>(D.mnow&&D.mnow[k])?D.mnow[k].cum.last:null;
+    const 늦=보임.filter(k=>k!=="meta"&&끝(k)&&끝(k)<D.asof);
+    lvHost.append(el("p",{class:"dim",style:"margin:0 0 6px"},`라이브 ${L.length}편 `+AI몇편(L.map(g=>g.t))+". 매체는 합치지 않고 한 줄씩입니다 — 한 매체에서라도 ROAS "+D.cut+" 이상(금주 30만·어제 10만 이상)이면 ★. "+
+      (늦.length?늦.map(k=>`${매체이름[k]}은 ${짧은날(끝(k))}까지`).join(" · ")+" 들어와 있습니다(그 뒤는 보고서를 넣으면 붙습니다). ":"")+"판정은 메타 기준이라 여기서는 뺐습니다."));
+    const 헤=[["매체",""],["소재",""],["라이브","n"],["메인 소구",""],["금주 지출","n"],["금주 매출","n"],["금주 전환","n"],["금주 ROAS","n"],
+      ["어제 지출","n"],["어제 매출","n"],["어제 전환","n"],["어제 ROAS","n"],["누적 지출","n"],["누적 매출","n"],["누적 ROAS","n"]];
+    const tb=el("table",{class:"tt"}); tb.append(el("thead",{},el("tr",{},...헤.map(([h,c])=>el("th",{class:c,title:{"금주 전환":"카페24 귀속 주문수(전환)","어제 전환":"카페24 귀속 주문수(전환)"}[h]||""},h)))));
+    const ro=(v,min,dim)=>{ const ok=v.sp>=min&&v.roas>=D.cut; return el("td",{class:"n "+(v.sp<min?"dim":ok?"g":"b")+(dim?" dim":""),title:v.sp<min?"지출이 적어 숫자가 튑니다":""},v.sp?((ok?"★ ":"")+v.roas.toFixed(2)):"—"); };
+    L.forEach(g=>{ const tbd=el("tbody",{style:"border-bottom:1px solid var(--line)"}); const 주=메인소구(g.t)||"—";
+      g.rows.forEach((r,i)=>{ const tr=el("tr",{},el("td",{style:"font-weight:600"},매체이름[r.k]));
+        if(i===0) tr.append(el("td",{rowSpan:g.rows.length,style:"vertical-align:top"},
+          DR[g.t]?el("button",{class:"lnk",style:"font-weight:700",title:g.t+" — 눌러서 미리보기·본문·판정값 보기",onclick:()=>openDraft(g.t)},이름(g.t)):el("b",{title:"원고가 없는 광고입니다"},g.t),AI딱지(g.t)));
+        tr.append(el("td",{class:"n",title:r.d0?`${r.d0}부터`:""},r.days?`${r.days}일`:"—"));
+        if(i===0) tr.append(el("td",{rowSpan:g.rows.length,style:"vertical-align:top"},주));
+        tr.append(el("td",{class:"n"},man(r.w.sp)),el("td",{class:"n"},man(r.w.nt)),el("td",{class:"n"},num(r.w.od||0)),ro(r.w,3e5),
+          el("td",{class:"n"},man(r.y.sp)),el("td",{class:"n"},man(r.y.nt)),el("td",{class:"n"},num(r.y.od||0)),ro(r.y,1e5),
+          el("td",{class:"n dim"},man(r.c.sp)),el("td",{class:"n dim"},man(r.c.nt)),ro(r.c,3e5,true));
+        tbd.append(tr); });
+      tb.append(tbd); });
+    lvHost.append(el("div",{class:"scroll"},tb));
+    if(!L.length) lvHost.append(el("p",{class:"dim"},"해당하는 라이브 소재가 없습니다"));
   };
-  lvSel.addEventListener("input",라이브그리기);
+  [lvSel,lvSo].forEach(x=>x.addEventListener("input",라이브그리기));
   라이브그리기();
-  /* 메타 판 「지금 라이브」 — 원래 표 그대로. 매체를 메타로 두면 이걸 그린다. */
-  function 라이브메타(m){
-  m.append(el("p",{class:"dim",style:"margin:0 0 8px"},"지금 라이브 "+AI몇편(D.live.map(r=>r.t))+"."));
-  const tb=el("table",{class:"tt"});
-  tb.append(el("thead",{},el("tr",{},...["소재","라이브","메인 소구","서브","이번 주 지출","이번 주 매출",
-    "이번 주 ROAS","어제 ROAS","이번 주 CPA","이번 주 주문","끝까지 본 비율","평균 시청 초","누적 지출","누적 ROAS","누적 CPA","매체 판정"]
-    .map(h=>el("th",{class:/지출|매출|ROAS|주문|CPA/.test(h)?"n":"",
-      title:라이브팁[h]||""},h)))));
-  const tbody=el("tbody");
-  D.live.forEach(r=>{
-    const hy=(r.hyps||[]).map(h=>h.id).join(" · ");
-    const d0=DR[r.t]||{}, ws=d0.ws;
-    const live=ws?Math.max(1,Math.round((new Date(D.asof.replace(/-/g,"/"))-new Date(ws.replace(/-/g,"/")))/864e5)+1):null;
-    tbody.append(el("tr",{},
-      el("td",{},el("button",{class:"lnk",style:"font-weight:700",
-        title:r.t+" — 눌러서 미리보기·본문·판정값 보기",
-        onclick:()=>openDraft(r.t)},이름(r.t)),AI딱지(r.t)),
-      el("td",{class:"n",title:ws?`${ws}부터`:""},live?`${live}일`:"—"),
-      el("td",{},r.main||"—"),
-      el("td",{class:"dim"},(r.subs||[]).join(" · ")||"—"),
-      el("td",{class:"n"},man(r.w.sp)),
-      el("td",{class:"n"},man(r.w.nt)),
-      el("td",{class:"n "+(r.w.sp<300000?"dim":(r.w.roas>=D.cut?"g":"b")),
-        title:r.w.sp<300000?"이번 주 지출이 30만원이 안 됩니다 — 숫자가 튑니다":""},
-        r.w.roas.toFixed(2)),
-      el("td",{class:"n "+((r.y&&r.y.sp>=100000)?(r.y.roas>=D.cut?"g":"b"):"dim"),
-        title:(r.y&&r.y.sp&&r.y.sp<100000)?`어제 지출 ${man(r.y.sp)} — 적어서 숫자가 튑니다`:""},
-        r.y&&r.y.sp?r.y.roas.toFixed(2):"—"),
-      el("td",{class:"n "+(r.w.sp<300000?"dim":"")},won(cpa(r.w))+(r.w.od?"원":"")),
-      el("td",{class:"n"},String(r.w.od||0)),
-      el("td",{class:"n dim"},r.vw?pc(r.vw.thru):"—"),
-      el("td",{class:"n dim"},r.vw?r.vw.sec.toFixed(1):"—"),
-      el("td",{class:"n dim"},man(r.c.sp)),
-      el("td",{class:"n dim"},r.c.roas.toFixed(2)),
-      el("td",{class:"n dim"},won(cpa(r.c))+(r.c.od?"원":"")),
-      el("td",{},r.coded?매체판정(r.t)
-        :el("button",{class:"btn2",onclick:()=>{
-            DFT={name:r.t,items:[],hyp:null};go("draft");
-            setTimeout(()=>{const i=document.querySelector("input[placeholder='원고 이름']");
-              if(i)i.value=r.t;},60);}},"판정 밖 →"))));
-  });
-  tb.append(tbody);m.append(el("div",{class:"scroll"},표정렬(tb)));
-  }   /* 라이브메타 끝 — 아래는 다시 「지금」 화면 본문이다 */
 
   /* 이번 주 소구·워딩 — 라이브 소재의 이번 주 숫자만으로 */
   ["소구","워딩"].forEach(g=>{
@@ -6315,7 +6257,7 @@ function viewBank(){
   if(!B.역할||!B.역할.length){
     m.append(el("p",{class:"lede"},"이 브랜드는 아직 줄 단위로 코딩하지 않았습니다. 지금은 샐러그리스만 있습니다 — 위 칸에서 샐러그리스를 고르세요."));
     return; }
-  const base=B.roas;
+  const base=B.roas; const mc=x=>mchips(x,B);
   /* 역할 이름은 노션 「원고 작성 시 체크리스트」·wongo 작성 가이드 순서(후킹→문제제기→해결 주장→근거→CTA)에 맞춰 보여 준다. 데이터 값은 그대로. */
   const RL={타겟호출:"후킹 · 타겟을 부른다",후킹:"후킹 · 궁금증·상식 뒤틀기",증상:"문제제기 · 증상",원인:"문제제기 · 뾰족한 원인",
     기존실패:"해결 주장 · 기존 방법 깎기",해결원리:"해결 주장 · 제품 기전",MDT설명:"해결 주장 · MDT 설명",제품설명:"해결 주장 · 제품 설명",
@@ -6323,34 +6265,79 @@ function viewBank(){
   const rl=x=>RL[x]||x;
   m.append(el("p",{class:"lede"},`원고 ${B.편}편의 대사 ${num(B.줄)}줄을 「후킹 → 문제제기 → 해결 주장 → 근거 → CTA」 순서로 나눠 둔 문장 모음입니다. `+
     `새 원고를 쓸 때 단계마다 값을 하나 고르고, 그 값으로 쓰인 실제 문장을 가져다 쓰세요.`),
-    el("p",{class:"dim"},`💡 전체 합산 ROAS는 ${base.toFixed(2)}, 성공(1.1 이상)한 원고는 아직 없습니다. 그래서 숫자는 「이기는 쪽」이 아니라 「덜 나쁜 쪽」을 가리킵니다. `+
-    `각 값의 ROAS·편수는 그 값을 쓴 원고들의 합산(지출 10만 원 이상)이고, 편수가 적으면 참고만 하세요. 같은 문장을 그대로 복사하지 말고 워딩은 바꿔 쓰세요.`));
+    el("p",{class:"dim"},`💡 매체는 합치지 않고 각각 보여 줍니다(메타 ${(B.기준||{}).meta?.toFixed(2)} · 틱톡 ${(B.기준||{}).tiktok?.toFixed(2)} · 구글 ${(B.기준||{}).google?.toFixed(2)} = 코딩한 원고 전체 합산). `+
+    `★는 그 매체에서 ROAS ${B.성공선||1.1} 이상(3편 이상)이라는 뜻이고, 한 매체에서라도 ★면 잘되는 값입니다. 어디서 잘됐는지가 칩 이름입니다. 칩에 마우스를 올리면 지출·매출·전환이 나옵니다. `+
+    `숫자는 그 값을 쓴 원고들의 합산(지출 10만 원 이상)이고 편수가 적으면 참고만 하세요. 같은 문장을 그대로 복사하지 말고 워딩은 바꿔 쓰세요.`));
   const cls=(r,n)=>r==null||n<3?"dim":r>=base*1.25?"p-ok":r<=base*.8?"p-no":"p-dim";
   const ro=(r,n)=>el("span",{class:"pill "+cls(r,n)},r==null?"—":r.toFixed(2)+" · n="+n);
   const small=(t,rows)=>[el("h3",{style:"margin:16px 0 6px"},t),
-    el("div",{class:"scroll"},table([{h:"값",l:1,k:r=>r.v,c:r=>r.v},{h:"원고",k:r=>r.편},{h:"ROAS",k:r=>r.roas??-1,c:r=>ro(r.roas,r.n)},
+    el("div",{class:"scroll"},table([{h:"값",l:1,k:r=>r.v,c:r=>r.v},{h:"원고",k:r=>r.편},{h:"매체별 ROAS",k:r=>Math.max(-1,...Object.values(r.m||{}).filter(v=>v.n>=3&&v.roas!=null).map(v=>v.roas)),c:r=>mc(r)},
       {h:"원고 예",l:1,k:r=>"",c:r=>r.원고.join(", ")}],rows,{sort:1}))];
   m.append(...small("타겟 · 갱년기를 넣을까",B.갱년기||[]),...small("문제제기 · 어떤 증상을 말할까 (원고의 주증상)",B.증상||[]));
   (B.추가||[]).forEach(a=>m.append(...small(a.title,a.rows)));
   const q=el("input",{placeholder:"문장·값 검색",style:"width:160px"});
   const rs=el("select",{},el("option",{value:""},"역할 전체"),...B.역할.map(r=>el("option",{value:r.역},rl(r.역)+" ("+r.값.length+")")));
-  const so=el("select",{},...[["n","많이 쓴 순"],["r","ROAS 높은 순 (3편 이상)"]].map(([v,n])=>el("option",{value:v},n)));
+  const so=el("select",{},...[["n","많이 쓴 순"],["r","가장 잘된 매체 ROAS 높은 순 (3편 이상)"]].map(([v,n])=>el("option",{value:v},n)));
   m.append(el("h3",{style:"margin:22px 0 6px"},"단계별 값과 문장"),el("div",{class:"bar"},rs,so,q));
   const box=el("div"); m.append(box);
   const draw=()=>{ box.innerHTML=""; const w=q.value.trim();
     B.역할.filter(r=>!rs.value||r.역===rs.value).forEach(r=>{
       let vs=r.값.map(v=>({...v,ex:w?v.ex.filter(e=>e[0].includes(w)||v.v.includes(w)):v.ex})).filter(v=>!w||v.v.includes(w)||v.ex.length);
-      if(so.value==="r") vs=vs.filter(v=>v.n>=3&&v.roas!=null).sort((a,b)=>b.roas-a.roas);
+      const bs=v=>Math.max(-1,...Object.values(v.m||{}).filter(z=>z.n>=3&&z.roas!=null).map(z=>z.roas));
+      if(so.value==="r") vs=vs.filter(v=>bs(v)>=0).sort((a,b)=>bs(b)-bs(a));
       if(!vs.length) return;
       box.append(el("h3",{style:"margin:18px 0 6px"},rl(r.역)));
       vs.forEach(v=>box.append(el("details",{style:"border-bottom:1px solid var(--line);padding:6px 2px"},
         el("summary",{style:"cursor:pointer;display:flex;gap:8px;align-items:center"},el("b",{style:"flex:1;min-width:0"},v.v),
-          el("span",{class:"dim sm2"},v.편+"편"),ro(v.roas,v.n)),
+          el("span",{class:"dim sm2"},v.편+"편"),mc(v)),
+        el("p",{class:"dim sm2",style:"margin:4px 0"},mline(v,B)),
         ...v.ex.map(e=>el("p",{style:"margin:5px 0 5px 12px;font-size:13px;line-height:1.55"},e[0],el("span",{class:"dim sm2"}," · "+e[1]+(e[2]||e[3]||e[4]?" · "+[e[2],e[3],e[4]].filter(Boolean).join(" / "):""))))))); });
     if(!box.children.length) box.append(el("p",{class:"dim"},"해당하는 문장이 없습니다")); };
   [q,rs,so].forEach(x=>x.addEventListener("input",draw)); draw();
 }
-const VIEWS={bank:viewBank,build:viewBuild,pick:viewPick,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
+/* 매체별 칩 (2026-12-04) — 메타·틱톡·구글을 합치지 않고 각각. 성공선 이상(3편 이상)이면 ★와 초록. 한 매체에서라도 성공하면 성공이고, 어디서인지는 칩 이름으로 안다. */
+function mchips(x,T){
+  const base=T.기준||{}, cut=T.성공선||1.1, nm=T.이름||{meta:"메타",tiktok:"틱톡",google:"구글"};
+  const w=el("span",{style:"display:inline-flex;gap:4px;flex-wrap:wrap"});
+  ["meta","tiktok","google"].forEach(k=>{ const v=(x.m||{})[k]; if(!v) return;
+    const ok=v.roas!=null&&v.n>=3&&v.roas>=cut;
+    const c=v.roas==null||v.n<3?"dim":ok?"p-ok":v.roas>=(base[k]||0)*1.25?"p-ok":v.roas<=(base[k]||0)*.8?"p-no":"p-dim";
+    w.append(el("span",{class:"pill "+c,title:nm[k]+" 지출 "+Math.round(v.sp/1e4).toLocaleString()+"만 · 매출 "+Math.round(v.nt/1e4).toLocaleString()+"만 · 전환 "+Math.round(v.od)+"건 · "+v.n+"편"},
+      (ok?"★ ":"")+nm[k]+" "+(v.roas==null?"—":v.roas.toFixed(2))+" · n="+v.n)); });
+  return w; }
+function mline(x,T){
+  const nm=T.이름||{meta:"메타",tiktok:"틱톡",google:"구글"};
+  return "지출·매출·전환(지출 10만 원 이상 원고) — "+["meta","tiktok","google"].filter(k=>x.m&&x.m[k]&&x.m[k].n).map(k=>{const v=x.m[k]; return nm[k]+" "+Math.round(v.sp/1e4).toLocaleString()+"만 / "+Math.round(v.nt/1e4).toLocaleString()+"만 / "+Math.round(v.od)+"건";}).join(" · "); }
+/* 층별 성과 (2026-12-04 파일럿: 근거·신뢰·증거) — 줄마다 상>중>하>세부 경로를 붙여(K5a) 층마다 성과와 「어떻게 하라」 표시(K5b). 상관이지 인과가 아님. */
+function viewTree(){
+  const m=$("#main"); m.innerHTML=""; const T=D.tree||{};
+  m.append(el("p",{class:"eyebrow"},"3 · 원고 빌더"),el("h2",{},"층별 성과"));
+  if(!T.트리||!T.트리.length){ m.append(el("p",{class:"lede"},"이 브랜드는 아직 층별로 나누지 않았습니다. 지금은 샐러그리스의 근거·신뢰·증거만 있습니다.")); return; }
+  m.append(el("p",{class:"lede"},"근거로 쓰인 줄을 「큰 성격 → 종류 → 구체 값」으로 나눠, 층마다 그 값을 쓴 원고들의 성과를 봅니다. 아래 층일수록 실제 문장에 가깝고, 같은 뜻의 다른 말투(썼다/박았다)는 한 값으로 묶었습니다."),
+    el("p",{class:"dim"},`💡 매체는 합치지 않고 각각 봅니다. 각 매체는 자기 기준선(메타 ${T.기준.meta.toFixed(2)} · 틱톡 ${T.기준.tiktok.toFixed(2)} · 구글 ${T.기준.google.toFixed(2)})과 비교하고, ★는 ROAS ${T.성공선} 이상(3편 이상)입니다. 한 매체에서라도 ★면 잘되는 값입니다. `+
+    "ROAS는 그 값을 한 줄이라도 쓴 원고 전체의 성과라 줄 하나의 효과가 아닙니다. 상관이지 인과가 아닙니다. 표시 옆 이유에 어느 매체 기준인지 적혀 있습니다."),
+    el("p",{class:"dim"},"표시 뜻 — 이 워딩으로 테스트: 위는 약한데 아래 특정 값이 좋음 · 쓰려면 이쪽으로: 안 쓰는 게 낫지만 쓴다면 이 값 · 그대로 써라 · 쓰지 마라 · 차이 없음 · 참고만(3편 미만) · 묶음 재검토·확인 필요: 코딩 점검."));
+  const PC={"그대로 써라":"p-ok","이 워딩으로 테스트":"p-ok","쓰려면 이쪽으로":"p-dim","쓰지 마라":"p-no","차이 없음":"p-dim","참고만":"dim","묶음 재검토":"p-no","확인 필요":"p-no"};
+  const ro=d=>mchips(d,T);
+  const fs=el("select",{},el("option",{value:""},"표시 전체"),...Object.keys(PC).map(k=>el("option",{value:k},k)));
+  const q=el("input",{placeholder:"값·문장 검색",style:"width:160px"}); m.append(el("div",{class:"bar"},fs,q));
+  const box=el("div"); m.append(box);
+  const has=(d,w)=>d.이름.includes(w)||(d.예||[]).some(e=>e[0].includes(w))||(d.자식||[]).some(c=>has(c,w));
+  const hasF=(d,f)=>d.판정===f||(d.자식||[]).some(c=>hasF(c,f));
+  const node=(d,깊)=>{
+    const head=el("summary",{style:"cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
+      el("b",{style:"flex:1;min-width:140px"},d.이름),el("span",{class:"dim sm2"},d.편+"편"),ro(d),el("span",{class:"pill "+(PC[d.판정]||"dim")},d.판정));
+    const body=[el("p",{class:"dim sm2",style:"margin:3px 0 0 4px"},d.이유),el("p",{class:"dim sm2",style:"margin:0 0 3px 4px"},mline(d,T))];
+    (d.자식||[]).forEach(c=>{ if((!fs.value||hasF(c,fs.value))&&(!q.value.trim()||has(c,q.value.trim()))) body.push(node(c,깊+1)); });
+    if(d.예) d.예.forEach(e=>body.push(el("p",{style:"margin:4px 0 4px 12px;font-size:13px;line-height:1.55"},e[0],el("span",{class:"dim sm2"}," · "+e[1]))));
+    const vs=(d.서술어||[]).filter(v=>v.편>=3);
+    if(vs.length>=2) body.push(el("p",{class:"dim sm2",style:"margin:4px 0 4px 12px"},"서술어별(3편 이상): "+vs.map(v=>v.서술어+" "+v.편+"편 "+["meta","tiktok","google"].map(k=>(T.이름[k])+" "+(v.m[k].roas==null?"—":v.m[k].roas.toFixed(2))).join("/")).join(" · ")));
+    return el("details",{style:"margin-left:"+(깊?14:0)+"px;border-bottom:1px solid var(--line);padding:5px 2px",...(깊===0?{open:true}:{})},head,...body); };
+  const draw=()=>{ box.innerHTML=""; T.트리.filter(d=>(!fs.value||hasF(d,fs.value))&&(!q.value.trim()||has(d,q.value.trim()))).forEach(d=>box.append(node(d,0)));
+    if(!box.children.length) box.append(el("p",{class:"dim"},"해당하는 값이 없습니다")); };
+  [fs,q].forEach(x=>x.addEventListener("input",draw)); draw();
+}
+const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:viewPick,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
   drafts:viewDrafts,perf:viewPerf,mon:viewMon,place:viewPlace};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 function boot(data){
