@@ -709,6 +709,7 @@ button.lnk.ic.on{background:var(--ok);border-color:var(--ok);color:#fff}
   <div class="lab">3 · 원고 빌더</div>
   <button data-v="build">빌더</button>
   <button data-v="draft">원고 검증</button>
+  <button data-v="bank">문장 뱅크</button>
   <div class="lab">4 · 아카이브</div>
   <button data-v="drafts" id="navDrafts">소재</button>
   <div class="lab">5 · 전지표 판정</div>
@@ -6306,7 +6307,49 @@ function brInit(){
   $("#brandSel").replaceChildren(...BRANDS_UI.map(([k,n])=>el("option",{value:k},n)));
   try{const k=localStorage.getItem("hyp_brand"); if(k&&k!=="basetune"&&BRANDS_UI.some(x=>x[0]===k)) brSwitch(k);}catch(e){}
 }
-const VIEWS={build:viewBuild,pick:viewPick,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
+/* 문장 뱅크 (2026-12-04) — 원고를 줄마다 역할·값으로 코딩해 둔 것(K3·K4). 새 원고를 쓸 때 이 값을 고르고 그 문장을 가져다 쓴다.
+   ROAS는 그 값을 쓴 원고들의 합산(줄 하나의 성과가 아니다). 상관이지 인과가 아니고 편수가 적으면 참고만. */
+function viewBank(){
+  const m=$("#main"); m.innerHTML=""; const B=D.bank||{};
+  m.append(el("p",{class:"eyebrow"},"3 · 원고 빌더"),el("h2",{},"문장 뱅크"));
+  if(!B.역할||!B.역할.length){
+    m.append(el("p",{class:"lede"},"이 브랜드는 아직 줄 단위로 코딩하지 않았습니다. 지금은 샐러그리스만 있습니다 — 위 칸에서 샐러그리스를 고르세요."));
+    return; }
+  const base=B.roas;
+  /* 역할 이름은 노션 「원고 작성 시 체크리스트」·wongo 작성 가이드 순서(후킹→문제제기→해결 주장→근거→CTA)에 맞춰 보여 준다. 데이터 값은 그대로. */
+  const RL={타겟호출:"후킹 · 타겟을 부른다",후킹:"후킹 · 궁금증·상식 뒤틀기",증상:"문제제기 · 증상",원인:"문제제기 · 뾰족한 원인",
+    기존실패:"해결 주장 · 기존 방법 깎기",해결원리:"해결 주장 · 제품 기전",MDT설명:"해결 주장 · MDT 설명",제품설명:"해결 주장 · 제품 설명",
+    증거:"근거 · 증거(논문·변화·후기)",신뢰:"근거 · 신뢰(권위·숫자·사회적 증거)",가격할인:"CTA · 가격·할인",희소긴급:"CTA · 희소·긴급",CTA:"CTA · 행동 문장"};
+  const rl=x=>RL[x]||x;
+  m.append(el("p",{class:"lede"},`원고 ${B.편}편의 대사 ${num(B.줄)}줄을 「후킹 → 문제제기 → 해결 주장 → 근거 → CTA」 순서로 나눠 둔 문장 모음입니다. `+
+    `새 원고를 쓸 때 단계마다 값을 하나 고르고, 그 값으로 쓰인 실제 문장을 가져다 쓰세요.`),
+    el("p",{class:"dim"},`💡 전체 합산 ROAS는 ${base.toFixed(2)}, 성공(1.1 이상)한 원고는 아직 없습니다. 그래서 숫자는 「이기는 쪽」이 아니라 「덜 나쁜 쪽」을 가리킵니다. `+
+    `각 값의 ROAS·편수는 그 값을 쓴 원고들의 합산(지출 10만 원 이상)이고, 편수가 적으면 참고만 하세요. 같은 문장을 그대로 복사하지 말고 워딩은 바꿔 쓰세요.`));
+  const cls=(r,n)=>r==null||n<3?"dim":r>=base*1.25?"p-ok":r<=base*.8?"p-no":"p-dim";
+  const ro=(r,n)=>el("span",{class:"pill "+cls(r,n)},r==null?"—":r.toFixed(2)+" · n="+n);
+  const small=(t,rows)=>[el("h3",{style:"margin:16px 0 6px"},t),
+    el("div",{class:"scroll"},table([{h:"값",l:1,k:r=>r.v,c:r=>r.v},{h:"원고",k:r=>r.편},{h:"ROAS",k:r=>r.roas??-1,c:r=>ro(r.roas,r.n)},
+      {h:"원고 예",l:1,k:r=>"",c:r=>r.원고.join(", ")}],rows,{sort:1}))];
+  m.append(...small("타겟 · 갱년기를 넣을까",B.갱년기||[]),...small("문제제기 · 어떤 증상을 말할까 (원고의 주증상)",B.증상||[]));
+  const q=el("input",{placeholder:"문장·값 검색",style:"width:160px"});
+  const rs=el("select",{},el("option",{value:""},"역할 전체"),...B.역할.map(r=>el("option",{value:r.역},rl(r.역)+" ("+r.값.length+")")));
+  const so=el("select",{},...[["n","많이 쓴 순"],["r","ROAS 높은 순 (3편 이상)"]].map(([v,n])=>el("option",{value:v},n)));
+  m.append(el("h3",{style:"margin:22px 0 6px"},"단계별 값과 문장"),el("div",{class:"bar"},rs,so,q));
+  const box=el("div"); m.append(box);
+  const draw=()=>{ box.innerHTML=""; const w=q.value.trim();
+    B.역할.filter(r=>!rs.value||r.역===rs.value).forEach(r=>{
+      let vs=r.값.map(v=>({...v,ex:w?v.ex.filter(e=>e[0].includes(w)||v.v.includes(w)):v.ex})).filter(v=>!w||v.v.includes(w)||v.ex.length);
+      if(so.value==="r") vs=vs.filter(v=>v.n>=3&&v.roas!=null).sort((a,b)=>b.roas-a.roas);
+      if(!vs.length) return;
+      box.append(el("h3",{style:"margin:18px 0 6px"},rl(r.역)));
+      vs.forEach(v=>box.append(el("details",{style:"border-bottom:1px solid var(--line);padding:6px 2px"},
+        el("summary",{style:"cursor:pointer;display:flex;gap:8px;align-items:center"},el("b",{style:"flex:1;min-width:0"},v.v),
+          el("span",{class:"dim sm2"},v.편+"편"),ro(v.roas,v.n)),
+        ...v.ex.map(e=>el("p",{style:"margin:5px 0 5px 12px;font-size:13px;line-height:1.55"},e[0],el("span",{class:"dim sm2"}," · "+e[1])))))); });
+    if(!box.children.length) box.append(el("p",{class:"dim"},"해당하는 문장이 없습니다")); };
+  [q,rs,so].forEach(x=>x.addEventListener("input",draw)); draw();
+}
+const VIEWS={bank:viewBank,build:viewBuild,pick:viewPick,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
   drafts:viewDrafts,perf:viewPerf,mon:viewMon,place:viewPlace};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 function boot(data){
