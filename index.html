@@ -2505,6 +2505,8 @@ function viewHome(){
     L.sort((a,b)=>lvSo.value==="r"?bw(b)-bw(a):lvSo.value==="c"?sum(b,r=>r.c.sp)-sum(a,r=>r.c.sp):sum(b,r=>r.w.sp)-sum(a,r=>r.w.sp));
     const 끝=k=>(D.mnow&&D.mnow[k])?D.mnow[k].cum.last:null;
     const 늦=보임.filter(k=>k!=="meta"&&끝(k)&&끝(k)<D.asof);
+    const 편={}; 매체순.forEach(k=>{편[k]=Object.values(G).filter(mm=>mm[k]&&(mm[k].w.sp||mm[k].y.sp||mm[k].c.sp)).length;});
+    lvHost.append(el("p",{style:"margin:0 0 4px;font-weight:700"},`소재 ${Object.values(G).filter(mm=>매체순.some(k=>mm[k]&&(mm[k].w.sp||mm[k].y.sp||mm[k].c.sp))).length}편 · `+매체순.map(k=>매체이름[k]+" "+편[k]+"편").join(" · ")+(lvSel.value?` — 지금은 ${매체이름[lvSel.value]}만 봄(${L.length}편)`:"")));
     lvHost.append(el("p",{class:"dim",style:"margin:0 0 6px"},`라이브 ${L.length}편 `+AI몇편(L.map(g=>g.t))+". 매체는 합치지 않고 한 줄씩입니다 — 한 매체에서라도 ROAS "+D.cut+" 이상(금주 30만·어제 10만 이상)이면 ★. "+
       (늦.length?늦.map(k=>`${매체이름[k]}은 ${짧은날(끝(k))}까지`).join(" · ")+" 들어와 있습니다(그 뒤는 보고서를 넣으면 붙습니다). ":"")+"판정은 메타 기준이라 여기서는 뺐습니다."));
     const 헤=[["매체",""],["소재",""],["라이브","n"],["메인 소구",""],["금주 지출","n"],["금주 매출","n"],["금주 전환","n"],["금주 ROAS","n"],
