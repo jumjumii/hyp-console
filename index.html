@@ -7024,8 +7024,9 @@ function viewDrama(){
   clearInterval(iv); if(VIEWS.drama) return; VIEWS.drama=viewDrama;
   const nav=document.querySelector('nav button[data-v="promo"]'); if(!nav||document.querySelector('nav button[data-v="drama"]')) return;
   const b=document.createElement("button"); b.dataset.v="drama"; b.textContent="드라마"; b.addEventListener("click",()=>go("drama")); nav.after(b); },250); })();
-
+/* 목차 「원고 제안」 연결 — 점검(parts.py)이 읽을 수 있게 이름 있는 함수로 둔다 */
 function viewPickRoute(){ return (D.prop&&D.prop.단계)?viewPropose():viewPick(); }
+
 const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:viewPickRoute,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
   drafts:viewDrafts,perf:viewPerf,mon:viewMon,place:viewPlace};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
