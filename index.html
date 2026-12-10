@@ -518,6 +518,7 @@ button.lnk.ic.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .scroll table.tt td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
 .scroll table.tt tr:hover td:first-child{background:var(--tint)}
 .scroll table.tt thead th:first-child{z-index:2}
+ table.tt th,table.tb th{cursor:pointer}
 
 .todo{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:var(--rs);
   padding:10px 13px;margin:0 0 14px;background:var(--paper)}
@@ -759,6 +760,9 @@ b.pp-g,b.pp-b{font-weight:650}
 .pp-nb:hover{border-color:var(--ink3);background:var(--tint)}
 .pp-nb.on{border-color:var(--ink)}
 .pp-nb b{font-variant-numeric:tabular-nums}
+
+.pp-ss{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.pp-nr + .pp-ss{margin-top:6px}
 
 </style>
 
@@ -1011,6 +1015,23 @@ function 표정렬(tb){
   });
   return tb;
 }
+/* 손으로 짠 표(.tt·.tb)의 제목 칸을 누르면 그 칸 기준으로 정렬 — 「지금」 라이브 표 포함. 다시 누르면 반대 방향.
+   칸 글자에서 숫자를 뽑아 견주고(1,234만·12일·—), 숫자가 아니면 글자로. 소재처럼 rowSpan으로 묶인 표는 묶음(tbody)째 움직이고, 묶음 값은 그 칸의 가장 큰 숫자. (table()로 만든 표는 자체 정렬) */
+document.addEventListener("click",e=>{
+  const th=e.target.closest&&e.target.closest("table.tt th, table.tb th"); if(!th) return;
+  const tb=th.closest("table"), hr=th.parentNode, i=[].indexOf.call(hr.children,th);
+  const 수=t=>{ t=String(t||"").replace(/,/g,"").trim(); const m=t.match(/-?[0-9]+(?:\.[0-9]+)?/); if(!m||t==="—"||t.replace(/[0-9.\-★\s억만일원편명개배%]/g,"")) return null; let v=parseFloat(m[0]); if(/억/.test(t)) v*=1e8; else if(/만/.test(t)) v*=1e4; return v; };
+  const rows=[].filter.call(tb.querySelectorAll("tr"),r=>r!==hr&&!r.closest("thead")&&r.closest("table")===tb);
+  const grp=tb.tBodies.length>1&&rows.some(r=>[].some.call(r.children,c=>c.rowSpan>1));
+  const 칸=(r,first)=>{ const sp=[].map.call(first.children,(c,k)=>c.rowSpan>1?k:-1).filter(k=>k>=0); if(r===first) return r.children[i]; if(sp.includes(i)) return first.children[i]; let n=0; for(let k=0;k<i;k++) if(!sp.includes(k)) n++; return r.children[n]; };
+  const 단위=grp?[].slice.call(tb.tBodies).map(g=>({el:g,rs:[].slice.call(g.rows)})):rows.map(r=>({el:r,rs:[r]}));
+  단위.forEach(u=>{ const t=u.rs.map(r=>(칸(r,u.rs[0])||{}).textContent||""), n=t.map(수).filter(x=>x!==null); u.n=n.length?Math.max(...n):null; u.t=t[0]; });
+  const 숫자열=단위.some(u=>u.n!==null), st=tb._st&&tb._st.i===i?tb._st:null, dir=st?-st.dir:(숫자열?-1:1);
+  tb._st={i,dir};
+  단위.sort((a,b)=>{ if(a.n===null&&b.n===null&&!숫자열) return a.t.localeCompare(b.t)*dir; if(a.n===null) return 1; if(b.n===null) return -1; return (a.n-b.n)*dir; });
+  단위.forEach(u=>u.el.parentNode.appendChild(u.el));
+  [].forEach.call(hr.children,(x,k)=>{ x.textContent=x.textContent.replace(/ [↓↑]$/,"")+(k===i?(dir<0?" ↓":" ↑"):""); x.style.cursor="pointer"; });
+});
 function go(v){document.querySelectorAll("nav button").forEach(x=>
     x.setAttribute("aria-current",String(x.dataset.v===v)));
   try{localStorage.setItem("bt_view",v);}catch(e){}
@@ -6516,7 +6537,7 @@ function ppMedia(e){
   const t=PPM.filter(m=>e.mc[m]).map(m=>PPMN[m]+" "+e.mc[m]).join(" · ");
   return e.w?("성공한 원고 "+e.w+"편 — "+t):"성공한 원고가 없습니다"; }
 function ppSorted(list,ctx){
-  const rk=j=>PP_RANK[j.l], nn=c=>c.n==="소구 없음"?1:0, has=(c,n)=>c.n===n||(c.k||[]).some(k=>has(k,n)), pf=c=>((PP.st==="문제제기")&&PP.main!=="전체"&&!has(c,PP.main))?1:0; return list.map(c=>[c,ppJudgeX(c,ctx)]).sort((x,y)=>pf(x[0])-pf(y[0])||nn(x[0])-nn(y[0])||rk(x[1])-rk(y[1])||((y[1].e.rate||0)-(x[1].e.rate||0))||y[1].e.n-x[1].e.n); }
+  const rk=j=>PP_RANK[j.l], ar=c=>/^↳/.test(c.n)?1:0, nn=c=>c.n==="소구 없음"?1:0, has=(c,n)=>c.n===n||(c.k||[]).some(k=>has(k,n)), pf=c=>((PP.st==="문제제기")&&PP.main!=="전체"&&!has(c,PP.main))?1:0; return list.map(c=>[c,ppJudgeX(c,ctx)]).sort((x,y)=>ar(x[0])-ar(y[0])||pf(x[0])-pf(y[0])||nn(x[0])-nn(y[0])||rk(x[1])-rk(y[1])||((y[1].e.rate||0)-(x[1].e.rate||0))||y[1].e.n-x[1].e.n); }
 function ppResolve(root,ctx,sel){
   const path=[]; let node=root;
   for(const name of sel||PP.sel||[]){ const c=(node.k||[]).find(x=>x.n===name); if(!c) break; path.push(c); node=c; }
@@ -6595,25 +6616,27 @@ const PP_OPT=[];   /* 선택 칸 — 값을 하나도 안 담으면 지시문에
 function ppSentences(nd,ctx,stage){
   const box=el("div",{class:"pp-sens"}), P=ctx.P, selIds=ctx.sel&&ctx.sel.ids;
   let rows=(nd.s||[]).filter(x=>!ppP(x[1])&&(!ctx.ids||ctx.ids.has(x[1])));
+  { const sn=new Set(); rows=rows.filter(x=>{ const k=x[1]+"|"+x[0]; if(sn.has(k)) return false; sn.add(k); return true; }); }   /* 같은 원고의 같은 문장은 한 번만 */
   const inP=rows.filter(x=>ppStat(x[1],P.a,P.b).in), 전기간=!inP.length&&rows.length>0; if(inP.length) rows=inP;
   if(stage==="메인 근거"&&PP.typ&&PP.typ!=="전체") rows=rows.filter(x=>(x[4]||[]).includes(PP.typ));
   const out=x=>selIds&&!selIds.has(x[1]);
   rows=rows.slice().sort((a,b)=>(out(a)?1:0)-(out(b)?1:0)||ppRoas(b[1],P)-ppRoas(a[1],P));
   if(전기간) box.append(el("p",{class:"pp-sub"},"다른 기간의 문장입니다."));
-  rows.slice(0,30).forEach((x,k)=>{
-    const name=D.prop.원고[x[1]], id=stage+"|"+nd.p+"|"+k+"|"+x[1];
-    const card=el("div",{class:"pp-sen"}); const open=!!PP.open[id];
-    const pb=!ppSlots().some(q=>q===stage||q.startsWith(stage+"("))?null:el("button",{class:"pp-pk",onclick:()=>{ if(PP.pick[id]) delete PP.pick[id]; else PP.pick[id]={st:stage,v:nd.n,p:nd.p,t:x[0],n:name,g:x[3]||""}; viewPropose(); }},PP.pick[id]?"빼기":"담기");
-    const gj=(D.prop.기전[x[1]]||[]);
-    card.append(...[out(x)?el("span",{class:"pp-tag"},ppOutWhy(x[1],ctx)):null,
-      el("p",{class:"pp-q"},"「"+x[0]+"」"),
-      x[3]&&!stage.startsWith("근거")?el("p",{class:"pp-sub"},((stage==="후킹"||stage==="CTA")?"기법 ":"")+x[3]):null,
-      stage.startsWith("근거")&&gj.length?el("p",{class:"pp-sub"},"기전 순서 "+gj.join(" → ")):null,
-      x[4]&&x[4].length?el("p",{class:"pp-sub"},"문장 종류 "+[...new Set(x[4])].join(" · ")):null,
-      ppMeta(x[1],P,open,()=>{ PP.open[id]=!open; ppRedraw(); }),
-      open?ppBodyBox(name,x[2]):null, pb].filter(Boolean));
+  const G=new Map(); rows.forEach((x,k)=>{ if(!G.has(x[1])) G.set(x[1],[]); G.get(x[1]).push([x,k]); });   /* 원고 이름 하나에 그 원고의 문장을 묶는다 */
+  [...G].slice(0,30).forEach(([wi,xs])=>{
+    const name=D.prop.원고[wi], gid=stage+"|"+nd.p+"|g|"+wi, open=!!PP.open[gid], card=el("div",{class:"pp-sen"}), hit=[...new Set(xs.flatMap(([x])=>x[2]||[]))];
+    if(xs.every(([x])=>out(x))) card.append(el("span",{class:"pp-tag"},ppOutWhy(wi,ctx)));
+    card.append(ppMeta(wi,P,open,()=>{ PP.open[gid]=!open; ppRedraw(); }));
+    xs.forEach(([x,k])=>{ const id=stage+"|"+nd.p+"|"+k+"|"+wi, gj=(D.prop.기전[wi]||[]);
+      const pb=!ppSlots().some(q=>q===stage||q.startsWith(stage+"("))?null:el("button",{class:"pp-pk",onclick:()=>{ if(PP.pick[id]) delete PP.pick[id]; else PP.pick[id]={st:stage,v:nd.n,p:nd.p,t:x[0],n:name,g:x[3]||""}; viewPropose(); }},PP.pick[id]?"빼기":"담기");
+      card.append(el("div",{class:"pp-ss"},...[out(x)&&!xs.every(([y])=>out(y))?el("span",{class:"pp-tag"},ppOutWhy(wi,ctx)):null,
+        el("p",{class:"pp-q"},"「"+x[0]+"」"),
+        x[3]&&!stage.startsWith("근거")?el("p",{class:"pp-sub"},((stage==="후킹"||stage==="CTA")?"기법 ":"")+x[3]):null,
+        stage.startsWith("근거")&&gj.length?el("p",{class:"pp-sub"},"기전 순서 "+gj.join(" → ")):null,
+        x[4]&&x[4].length?el("p",{class:"pp-sub"},"문장 종류 "+[...new Set(x[4])].join(" · ")):null, pb].filter(Boolean))); });
+    if(open) card.append(ppBodyBox(name,hit));
     box.append(card); });
-  if(rows.length>30) box.append(el("p",{class:"pp-sub"},"이 밖에 "+(rows.length-30)+"개가 더 있습니다."));
+  if(G.size>30) box.append(el("p",{class:"pp-sub"},"이 밖에 원고 "+(G.size-30)+"편이 더 있습니다."));
   if(!rows.length) box.append(el("p",{class:"dim"},"이 값에 딸린 문장이 없습니다."));
   return box; }
 /* 고르는 순서 = 메인 근거(주장·기전) → 근거 깊이 → 해결 상황 → 페르소나 → 문제제기 → 후킹 → CTA. 구조는 고르는 칸이 아니라 결과(마지막 탭에서 확인만) */
@@ -6638,7 +6661,7 @@ function ppCompact(a){ /* 같은 값 밑의 ◆·✦·↳ 말은 한 값 뒤에 
   const g=new Map(); a.forEach(s=>{ const m=s.search(/ › [◆✦↳]/), b=m<0?s:s.slice(0,m), t=m<0?"":s.slice(m+3); if(!g.has(b)) g.set(b,[]); if(t) g.get(b).push(t); });
   return [...g].map(([b,t])=>t.length?b+" › ["+t.join(" / ")+"]":b); }
 function ppBrief(P,ctx,bans){
-  const leaf=x=>x.split(/[>›]/).pop().replace(/[◇◆✦↳]/g,"").trim(), uniq=a=>[...new Set(a.filter(Boolean))];
+  const leaf=x=>{ const q=x.split(/[>›]/).map(z=>z.trim()), j=q.findIndex(z=>/^↳/.test(z)); return j>=0?q[j].replace(/^↳\s*/,"")+(q.length>j+1?"("+q.slice(j+1).map(z=>z.replace(/[◇◆✦]/g,"").trim()).join(" ")+")":""):q.pop().replace(/[◇◆✦]/g,"").trim(); }, uniq=a=>[...new Set(a.filter(Boolean))];
   const L=["샐러그리스 광고 원고를 써 주세요."+(PP.main!=="전체"?" 소구: "+ppLabel(PP.main,PP.sub):"")];
   const per=Object.values(PP.pick).filter(p=>p.st==="페르소나"); if(per.length) L.push("페르소나: "+uniq(per.map(p=>leaf(p.p))).join(" / "));
   L.push("");
@@ -6656,13 +6679,14 @@ function ppBrief(P,ctx,bans){
 function ppCols(root,ctx,sel,setSel,title,slot){
   const path=ppResolve(root,ctx,sel), cols=el("div",{class:"pp-cols"});
   for(let d=0;d<path.length;d++){
-    const parent=d===0?root:path[d-1], list=ppSorted(parent.k||[],ctx);
+    const parent=d===0?root:path[d-1], list=ppSorted((parent.k||[]).filter(z=>!(path[d]&&/^↳/.test(path[d].n))||/^↳/.test(z.n)),ctx);   /* 「같이 한 일」을 골랐으면 이 칸엔 같은 층의 ↳만(✦·◇·◆ 값은 섞지 않는다) */
     const col=el("div",{class:"pp-col"},ppInfo(parent,ctx,d===0?ppLbl(title):parent.n));
     const mk=parent.p||title, 펼 = (PP.more=PP.more||{})[mk], 한도=12, 보임=펼||list.length<=한도+3 ? list : list.filter(([c],k)=>k<한도||c===path[d]);
     보임.forEach(([c])=>col.append(ppItem(c,ctx,c===path[d],()=>setSel(path.slice(0,d).map(x=>x.n).concat(c.n)))));
     if(list.length>한도+3) col.append(el("a",{class:"pp-lk",onclick:()=>{ PP.more[mk]=!펼; viewPropose(); }},펼?"접기 (위 "+한도+"개만)":"나머지 "+(list.length-보임.length)+"개 더 보기 (편수 적은 순)"));
     cols.append(col); }
   const last=path[path.length-1];
+  { const kd=(last&&last.k||[]).filter(c=>/^↳/.test(c.n)); if(kd.length&&slot!=="페르소나"){ const sl0=ppSorted(kd,ctx); cols.append(el("div",{class:"pp-col"},el("p",{class:"pp-sub"},"이 문장이 같이 한 일"),...sl0.map(([c])=>ppItem(c,ctx,false,()=>setSel(path.map(x=>x.n).concat(c.n)))))); } }
   if(last&&slot==="페르소나"){ const id="pv|"+last.p, on=!!PP.pick[id];
     cols.append(el("div",{class:"pp-col wide"},ppInfo(last,ctx,path.map(x=>x.n).join(" › ")+" — 말하는 사람",true),
       el("p",{class:"pp-sub"},"페르소나는 문장을 고르지 않고 값만 고릅니다."),
