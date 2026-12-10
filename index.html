@@ -6433,56 +6433,66 @@ function ppPeriod(){
   return {a,b,pa:PP.w?ppAdd(a,-len):null,pb:PP.w?ppAdd(a,-1):null}; }
 function ppStat(i,a,b){
   const key=i+"|"+a+"|"+b+"|"+PP.cut; let r=PPC.st.get(key); if(r) return r;
-  const dd=(D.dd||{})[D.prop.원고[i]]||{}; r={in:false,ok:false,mk:[],m:{}};
+  const dd=(D.dd||{})[D.prop.원고[i]]||{}; r={in:false,ok:false,mk:[],m:{},by:{}};
   for(const m in dd){ let sp=0,nt=0,od=0;
     for(const d in dd[m]) if(d>=a&&d<=b){ const v=dd[m][d]; sp+=v[0]; nt+=v[1]; od+=v[2]; }
     r.m[m]={sp,nt,od};
-    if(sp>=PP_MIN){ r.in=true; if(nt/sp>=PP.cut){ r.ok=true; r.mk.push(m); } } }
+    if(sp>=PP_MIN){ r.in=true; if(nt/sp>=PP.cut){ r.ok=true; r.mk.push(m); r.by[m]="기간"; } } }
   PPC.st.set(key,r); return r; }
 function ppRoas(i,P){ const s=ppStat(i,P.a,P.b); let b=-1; PPM.forEach(m=>{ const x=s.m[m]; if(x&&x.sp>=PP_MIN) b=Math.max(b,x.nt/x.sp); }); return b; }
 function ppEval(nd,ctx){
   let e=ctx.memo.get(nd); if(e) return e;
-  let n=0,w=0,nE=0,wE=0; const mc={};
+  let n=0,w=0,nE=0,wE=0; const mc={}, bc={};
   nd.ts.forEach(i=>{ if(ctx.ids&&!ctx.ids.has(i)) return;
     const s=ppStat(i,ctx.P.a,ctx.P.b);
-    if(s.in){ n++; if(s.ok){ w++; s.mk.forEach(m=>{mc[m]=(mc[m]||0)+1;}); } }
+    if(s.in){ n++; if(s.ok){ w++; s.mk.forEach(m=>{mc[m]=(mc[m]||0)+1;}); const b=Object.values(s.by)[0]; if(b) bc[b]=(bc[b]||0)+1; } }
     if(ctx.P.pa){ const s2=ppStat(i,ctx.P.pa,ctx.P.pb); if(s2.in){ nE++; if(s2.ok) wE++; } } });
-  e={n,w,nE,wE,mc,rate:n?w/n:null}; ctx.memo.set(nd,e); return e; }
+  e={n,w,nE,wE,mc,bc,rate:n?w/n:null}; ctx.memo.set(nd,e); return e; }
 function ppGrade(e,base){
   if(e.n<3) return "참고"; const r=e.rate;
   if(r>=base*1.25&&e.w>=2) return "좋"; if(r<=base*0.8) return "나쁨"; return "보통"; }
+function ppJosa(w,a,b){ const c=(w||"").trim().slice(-1).charCodeAt(0); if(!(c>=0xAC00&&c<=0xD7A3)) return b; return ((c-0xAC00)%28)?a:b; }
+/* 소구와 상관없이 전체 원고에서 그 값의 성적(다른 소구에서도 먹히는지 보려고) */
+function ppAny(nd,P){
+  PPC.any=PPC.any||{}; const k=P.a+"|"+P.b+"|"+PP.cut; let A=PPC.any[k];
+  if(!A){ const ids=new Set(); D.prop.원고.forEach((_,i)=>{ if(!ppP(i)) ids.add(i); }); let n=0,w=0; ids.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(s.in){ n++; if(s.ok) w++; } }); A=PPC.any[k]={ids,memo:new Map(),base:n?w/n:0}; }
+  return {e:ppEval(nd,{P,ids:A.ids,memo:A.memo}),base:A.base}; }
 function ppJudge(nd,ctx){
   let j=ctx.jm.get(nd); if(j) return j;
   const e=ppEval(nd,ctx), g=ppGrade(e,ctx.base);
   const gs=(nd.k||[]).map(c=>[c,ppEval(c,ctx)]).filter(x=>x[1].n>=3).map(x=>[x[0],x[1],ppGrade(x[1],ctx.base)]);
   const good=gs.filter(x=>x[2]==="좋"), bad=gs.filter(x=>x[2]==="나쁨"), nm=a=>a.slice(0,3).map(x=>x[0].n).join("·");
   let l,why;
+  const lb=ctx.lb||"전체 원고", parts=nd.p.split(">"), stage=parts[0], isRoot=parts.length===1, me=isRoot?stage:"「"+nd.n+"」", pct=x=>Math.round(x*100)+"%";
+  const lvl=g==="나쁨"?"평균보다 낮으나":"평균 수준이나";
+  const head=isRoot?lb+"의 성공률은 "+lvl+", "+stage+ppJosa(stage,"은","는")+" ":me+ppJosa(isRoot?stage:nd.n,"은","는")+" "+lvl+"(성공 "+e.w+"/"+e.n+"편), ";
   if(e.n===0){
     const rE=e.nE?e.wE/e.nE:null;
     if(e.nE>=3&&rE>=ctx.baseE+0.10){ l="쉬는 값"; why="이전 기간엔 "+e.wE+"/"+e.nE+"편 성공했는데 이 기간엔 안 썼습니다. 다시 써 볼 만합니다"; }
     else { l="안 씀"; why="이 기간에 쓴 원고가 없습니다"; } }
   else if(g==="참고"){ l="참고만"; why="쓴 원고가 "+e.n+"편뿐이라 잘되는지 못되는지 판단을 미룹니다"; }
   else if(!gs.length){
-    if(g==="좋"){ l="추천"; why="성공률이 전체 평균보다 높습니다"; }
-    else if(g==="나쁨"){ l="금지"; why="성공률이 전체 평균보다 낮습니다"; }
-    else { l="차이 없음"; why="성공률이 전체 평균과 비슷합니다"; } }
+    if(g==="좋"){ l="추천"; why=me+"의 성공률 "+pct(e.rate)+"("+e.w+"/"+e.n+"편)로, "+lb+" 평균 "+pct(ctx.base)+"보다 높습니다"; }
+    else if(g==="나쁨"){ l="금지"; why=me+"의 성공률 "+pct(e.rate)+"("+e.w+"/"+e.n+"편)로, "+lb+" 평균 "+pct(ctx.base)+"보다 낮습니다"; }
+    else { l="차이 없음"; why=me+"의 성공률 "+pct(e.rate)+"("+e.w+"/"+e.n+"편)로, "+lb+" 평균 "+pct(ctx.base)+"과 비슷합니다"; } }
   else if(g==="좋"){
-    if(bad.length){ l="확인 필요"; why="이 값은 잘되는데 안쪽 「"+nm(bad)+"」 쪽은 못됩니다. 코딩이 맞는지 확인하세요"; }
-    else { l="추천"; why="이 값도, 안쪽 값들도 평균보다 잘됩니다"; } }
-  else if(gs.length>=3&&good.length*2>gs.length){ l="재검토"; why="안쪽 "+gs.length+"개 중 "+good.length+"개가 잘됩니다. 묶음이 너무 넓을 수 있습니다"; }
-  else if(good.length){ l="테스트"; why="이 값은 평균 수준인데 안쪽 「"+nm(good)+"」 쪽이 잘됩니다. 안쪽을 눌러 고르세요"; }
+    if(bad.length){ l="확인 필요"; why=me+ppJosa(isRoot?stage:nd.n,"은","는")+" 평균보다 높은데 그중 「"+nm(bad)+"」 쪽은 평균보다 낮습니다. 코딩이 맞는지 확인하세요"; }
+    else { l="추천"; why=me+"도, 그 아래 세부 값들도 모두 평균보다 높습니다"; } }
+  else if(gs.length>=3&&good.length*2>gs.length){ l="재검토"; why=me+" 아래 세부 값 "+gs.length+"개 중 "+good.length+"개가 평균보다 높아, 묶음이 너무 넓을 수 있습니다"; }
+  else if(good.length){ l="테스트"; { const b0=good[0], A=ppAny(b0[0],ctx.P), more=A.e.n>=3&&A.e.rate>=A.base*1.15;
+      why=head+(isRoot?"":"그중 ")+"「"+nm(good)+"」 쪽이 잘됩니다 — "+(more?"소구와 상관없이 전체로 봐도 「"+b0[0].n+"」"+ppJosa(b0[0].n,"은","는")+" "+A.e.w+"/"+A.e.n+"편 성공으로 잘 먹힙니다":"이 소구에서 「"+b0[0].n+"」"+ppJosa(b0[0].n,"은","는")+" "+b0[1].w+"/"+b0[1].n+"편 성공이고 다른 소구에서는 뚜렷하지 않아, 테스트해 볼 만한 정도입니다"); }; }
   else {
     const rs=gs.map(x=>x[1].rate), mx=Math.max(...rs), mn=Math.min(...rs);
-    if(gs.length>=2&&mx>=mn*1.3&&mx>e.rate){ l="쓴다면"; why="이 값은 별로지만, 쓴다면 안쪽 「"+gs.find(x=>x[1].rate===mx)[0].n+"」 쪽이 낫습니다"; }
-    else if(g==="나쁨"){ l="금지"; why="이 값도, 안쪽 값들도 평균보다 못합니다"; }
-    else { l="차이 없음"; why="안쪽 값끼리 성공률 차이가 작습니다"; } }
+    if(gs.length>=2&&mx>=mn*1.3&&mx>e.rate){ l="쓴다면"; { const b1=gs.find(x=>x[1].rate===mx); why=(isRoot?lb+"의 성공률은 "+lvl+", "+stage+ppJosa(stage,"은","는"):me+ppJosa(nd.n,"은","는")+" "+lvl)+" 크게 테스트할 필요는 없습니다. 쓴다면 "+(isRoot?"":"그중 ")+"「"+b1[0].n+"」 쪽을 추천합니다("+b1[1].w+"/"+b1[1].n+"편 성공, 같은 칸에서 가장 높음)"; }; }
+    else if(g==="나쁨"){ l="금지"; why=me+"도, 그 아래 세부 값들도 모두 평균보다 낮습니다"; }
+    else { l="차이 없음"; why=me+" 아래 세부 값끼리 성공률 차이가 작습니다"; } }
   j={l,why,e}; ctx.jm.set(nd,j); return j; }
 /* 후킹·CTA는 전체로 판정하되, 고른 소구에서 한 번도 안 쓴 기법이 전체에선 잘되면 「테스트」를 빨갛게 올린다(ctx.sel = 고른 소구 쪽 집계) */
 function ppJudgeX(nd,ctx){
   const j=ppJudge(nd,ctx); if(!ctx.sel) return j;
   const es=ppEval(nd,ctx.sel);
   if(es.n===0&&(j.l==="추천"||j.l==="테스트"||j.l==="쓴다면")&&j.e.n>=3)
-    return {l:"테스트!",lab:"빨리 테스트",why:"전체에선 잘되는데 이 소구에선 안 써 봤습니다. 다른 소구 예시를 보고 옮겨 보세요",e:j.e,es};
+    return {l:"테스트!",lab:"빨리 테스트",why:(ctx.sel.lb||"이 소구")+"에서는 「"+nd.n+"」을 한 번도 안 써 봤는데, 전체 원고에서는 "+j.e.w+"/"+j.e.n+"편 성공입니다. 다른 소구 예시를 보고 옮겨 보세요",e:j.e,es};
   return Object.assign({},j,{es}); }
 /* 최근 8주 흐름 — 그 주에 그 값을 쓴 원고들의 ROAS(세 매체 중 가장 높은 곳). 성공선 이상일수록 짙다. */
 function ppWeekAgg(i,b){
@@ -6506,19 +6516,22 @@ function ppMedia(e){
   const t=PPM.filter(m=>e.mc[m]).map(m=>PPMN[m]+" "+e.mc[m]).join(" · ");
   return e.w?("성공한 원고 "+e.w+"편 — "+t):"성공한 원고가 없습니다"; }
 function ppSorted(list,ctx){
-  const rk=j=>PP_RANK[j.l], nn=c=>c.n==="소구 없음"?1:0, has=(c,n)=>c.n===n||(c.k||[]).some(k=>has(k,n)), pf=c=>(PP.st==="문제제기"&&PP.main!=="전체"&&!has(c,PP.main))?1:0; return list.map(c=>[c,ppJudgeX(c,ctx)]).sort((x,y)=>pf(x[0])-pf(y[0])||nn(x[0])-nn(y[0])||rk(x[1])-rk(y[1])||((y[1].e.rate||0)-(x[1].e.rate||0))||y[1].e.n-x[1].e.n); }
+  const rk=j=>PP_RANK[j.l], nn=c=>c.n==="소구 없음"?1:0, has=(c,n)=>c.n===n||(c.k||[]).some(k=>has(k,n)), pf=c=>((PP.st==="문제제기")&&PP.main!=="전체"&&!has(c,PP.main))?1:0; return list.map(c=>[c,ppJudgeX(c,ctx)]).sort((x,y)=>pf(x[0])-pf(y[0])||nn(x[0])-nn(y[0])||rk(x[1])-rk(y[1])||((y[1].e.rate||0)-(x[1].e.rate||0))||y[1].e.n-x[1].e.n); }
 function ppResolve(root,ctx,sel){
   const path=[]; let node=root;
   for(const name of sel||PP.sel||[]){ const c=(node.k||[]).find(x=>x.n===name); if(!c) break; path.push(c); node=c; }
-  while(node.k&&node.k.length){ const c=ppSorted(node.k,ctx)[0][0]; path.push(c); node=c; }
+  while(node.k&&node.k.length){ const S=ppSorted(node.k,ctx); if(path.length&&(!(S[0][1].e.n>0)||/^[✦↳◆◇]/.test(S[0][0].n))) break; const c=S[0][0]; path.push(c); node=c; }   /* 이 소구·기간에 쓴 원고가 없는 값으로는 자동으로 내려가지 않는다(진짜 문장이 가려짐) */
   return path; }
 function ppSoLabel(){ return PP.main!=="전체"?PP.main+(PP.sub!=="전체"?" + "+PP.sub:""):(PP.sub!=="전체"?PP.sub:""); }
+/* 윌슨 95% 구간 — 편수가 적으면 넓다. 3/5(60%)와 2/3(67%)가 실제로는 구분 안 된다는 것을 한눈에 보이려는 것 */
+function ppWilson(w,n){ if(!n) return null; const z=1.96,p=w/n,d=1+z*z/n,c=p+z*z/(2*n),a=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)); return [Math.max(0,(c-a)/d),Math.min(1,(c+a)/d)]; }
+function ppCI(e){ const r=ppWilson(e.w,e.n); return r?"95% 범위 "+Math.round(r[0]*100)+"~"+Math.round(r[1]*100)+"%":""; }
 function ppItem(nd,ctx,sel,onclick){
   const j=ppJudgeX(nd,ctx), e=j.e;
   const pcs=e.n?(e.w+"/"+e.n+"편 · "+Math.round(e.w/e.n*100)+"%"):(e.nE?"이전 "+e.wE+"/"+e.nE+"편":"기록 없음");
   return el("a",{class:"pp-it"+(sel?" on":"")+(e.n?"":" dim"),title:j.why,onclick},
     el("div",{class:"pp-n"},nd.n),
-    el("div",{class:"pp-m"},el("span",{class:"pp-lab "+(PP_LC[j.l]||"")},j.lab||j.l),el("span",{class:"pp-nw"},pcs)),
+    el("div",{class:"pp-m"},el("span",{class:"pp-lab "+(PP_LC[j.l]||"")},j.lab||j.l),el("span",{class:"pp-nw",title:ppCI(e)},pcs)),
     j.es?el("div",{class:"pp-m"},el("span",{class:"pp-nw pp-sub"},ppSoLabel()+" "+j.es.w+"/"+j.es.n+"편")):null);
 }
 /* 이 값을 쓴 원고를 주 소구별로 — 다른 소구에서 잘된 기법·CTA를 가져다 쓸 수 있는지 본다 */
@@ -6532,7 +6545,7 @@ function ppInfo(nd,ctx,title,last){
   return el("div",{class:"pp-info"},el("p",{class:"pp-ct"},title),
     el("p",{class:"pp-why"},el("b",{class:PP_LC[j.l]||""},j.lab||j.l)," ",j.why),
     last?el("p",{class:"pp-sub"},ppMedia(e)):null,
-    last&&e.n?el("p",{class:"pp-sub"},"최근 8주 ",ppHeat(nd,ctx)," 칸 하나 = 일주일, 진할수록 그 주 ROAS가 성공선 이상(왼쪽이 오래된 주)"):null,
+    e.n?el("p",{class:"pp-sub",title:"실제 성공률이 놓일 범위입니다. 편수가 적으면 넓어서 평균과 구분되지 않을 수 있습니다"},e.w+"/"+e.n+"편 — "+ppCI(e)+" · 전체 평균 "+Math.round((ctx.base||0)*100)+"%"):null,
     bs?el("p",{class:"pp-sub"},"메인 소구별 "+bs):null,
     last&&ctx.P.pa&&e.nE?el("p",{class:"pp-sub"},"이전 "+e.wE+"/"+e.nE+"편 → 이번 "+e.w+"/"+e.n+"편"):null);
 }
@@ -6551,50 +6564,113 @@ function ppMeta(i,P,open,toggle){
   return el("div",{class:"pp-nr"},
     el("a",{class:"pp-nb"+(open?" on":""),onclick:toggle,title:open?"접기":"원고 전체 보기"},full," ",el("b",{class:s.ok?"pp-g":"dim"},s.in?Math.round(ppRoas(i,P)*100)+"%":"지출 적음")),
     el("span",{class:"pp-sub"},[nc?"소재 "+nc+"편":"",s.in?(s.ok?"성공 "+s.mk.map(m=>PPMN[m]).join("·"):"실패"):""].filter(Boolean).join(" · "))); }
+/* 예시 문장이 왜 바깥인지 — 소구가 달라서인지, 앞에서 담은 값(근거·문제제기 등)이 달라서인지를 따로 적는다 */
+function ppOutWhy(i,ctx){ const w=[], ps=ctx.pickSets||{};
+  if(PP.main!=="전체"&&D.prop.메인[i]!==PP.main) w.push("타 소구("+(D.prop.메인[i]||"없음")+")");
+  Object.keys(ps).forEach(st=>{ if(!ps[st].ids.has(i)) w.push("타 "+(st.startsWith("근거")?"근거":st)); });
+  return (w.join(" · ")||"타 소구")+" 예시"; }
+function ppTypeSum(nd,ctx){   /* 이 기전에서 쓴 문장 종류(권위·기전·사례…) — 원고 몇 편에서 썼나 */
+  let rows=(nd.s||[]).filter(x=>!ppP(x[1])&&(!ctx.ids||ctx.ids.has(x[1]))); const inP=rows.filter(x=>ppStat(x[1],ctx.P.a,ctx.P.b).in); if(inP.length) rows=inP;
+  const T={}, all=new Set(); rows.forEach(x=>{ all.add(x[1]); (x[4]||[]).forEach(t=>{ (T[t]=T[t]||new Set()).add(x[1]); }); });
+  const box=el("div",{class:"pp-sub"},el("b",{},"이 기전을 쓴 "+all.size+"편에서 쓴 문장 종류 "),"(누르면 그 종류의 실제 문장만 보입니다) ");
+  const chip=(t,n)=>el("a",{class:"pp-lk",style:"margin-right:10px;"+((PP.typ||"전체")===t?"font-weight:700;text-decoration:underline":""),onclick:()=>{ PP.typ=t; viewPropose(); }},t+" "+n+"편");
+  box.append(chip("전체",all.size)); Object.entries(T).sort((a,b)=>b[1].size-a[1].size).forEach(([t,v])=>box.append(chip(t,v.size))); return box; }
+/* 구조 = 순서가 아니라 「이 자리를 쓸지 말지」. 쓸지는 정해진 게 아니라 가설이라, 쓴 원고/안 쓴 원고 성적을 그 칸 맨 위에 보여 준다 */
+function ppStructLine(ctx,key,yes,no){
+  const F=(D.prop.구조줄||{})[key]; if(!F) return null; const c={0:[0,0],1:[0,0]};
+  D.prop.원고.forEach((_,i)=>{ if(ppP(i)||(ctx.ids&&!ctx.ids.has(i))) return; const s=ppStat(i,ctx.P.a,ctx.P.b); if(!s.in) return; const a=c[F[i]?1:0]; a[1]++; if(s.ok) a[0]++; });
+  const f=a=>a[0]+"/"+a[1]+"편 성공"+(a[1]<3?" (3편 미만 · 참고만)":"");
+  return el("p",{class:"pp-sub"},el("b",{},"쓸지 말지 · "),yes+" "+f(c[1])+" · "+no+" "+f(c[0])+" (상관이지 인과는 아닙니다)"); }
+function ppFlowOrder(){ const f=PP.fl||{}, first=f.first||"근거 먼저", g=["메인 근거"];   /* 칸이 놓이는 순서 — 구조가 정한다. 제품 소개는 값을 안 고르면 자리 표시 */
+  if(first==="해결 모습 먼저") return ["후킹","문제제기","해결 상황",...g,"CTA"];
+  return ["후킹","문제제기",...g,"해결 상황","CTA"]; }
+function ppFlowRow(ctx){
+  const F=D.prop.구조줄||{}; if(!F.해결선행) return null; PP.fl=PP.fl||{};
+  const cnt=(arr,pick)=>{ const c={}; D.prop.원고.forEach((_,i)=>{ if(ppP(i)||(ctx.ids&&!ctx.ids.has(i))) return; const s=ppStat(i,ctx.P.a,ctx.P.b); if(!s.in) return; const k=pick(i); if(k==null) return; const a=c[k]=c[k]||[0,0]; a[1]++; if(s.ok) a[0]++; }); return c; };
+  const c1=cnt(F.해결선행,i=>F.해결선행[i]?"해결 모습 먼저":"근거 먼저"), c3=cnt(F.제품자리,i=>F.제품자리[i]===1?"근거 뒤":F.제품자리[i]===0?"근거 앞":null);
+  const grp=(lab,key,opts,c,def)=>{ const cur=PP.fl[key]||def, w=el("span",{style:"margin-right:18px"},el("b",{},lab+" "));
+    opts.forEach(o=>{ const a=c[o]||[0,0]; w.append(el("a",{class:"pp-lk",style:"margin-right:10px;"+(cur===o?"font-weight:700;text-decoration:underline":""),onclick:()=>{ PP.fl[key]=o; viewPropose(); }},o+" "+a[0]+"/"+a[1]+"편 성공")); }); return w; };
+  return el("p",{class:"pp-sub"},el("b",{},"구조(칸 순서) · "),grp("먼저 말하는 것","first",["근거 먼저","해결 모습 먼저"],c1,"근거 먼저"),grp("제품 소개 자리","prod",["근거 앞","근거 뒤"],c3,"근거 앞"),"(지시문의 흐름 번호가 이 순서를 따릅니다. 상관이지 인과는 아닙니다)"); }
+const PP_OPT=[];   /* 선택 칸 — 값을 하나도 안 담으면 지시문에 그 자리를 만들지 않는다 */
 function ppSentences(nd,ctx,stage){
   const box=el("div",{class:"pp-sens"}), P=ctx.P, selIds=ctx.sel&&ctx.sel.ids;
   let rows=(nd.s||[]).filter(x=>!ppP(x[1])&&(!ctx.ids||ctx.ids.has(x[1])));
   const inP=rows.filter(x=>ppStat(x[1],P.a,P.b).in), 전기간=!inP.length&&rows.length>0; if(inP.length) rows=inP;
+  if(stage==="메인 근거"&&PP.typ&&PP.typ!=="전체") rows=rows.filter(x=>(x[4]||[]).includes(PP.typ));
   const out=x=>selIds&&!selIds.has(x[1]);
   rows=rows.slice().sort((a,b)=>(out(a)?1:0)-(out(b)?1:0)||ppRoas(b[1],P)-ppRoas(a[1],P));
   if(전기간) box.append(el("p",{class:"pp-sub"},"다른 기간의 문장입니다."));
   rows.slice(0,30).forEach((x,k)=>{
     const name=D.prop.원고[x[1]], id=stage+"|"+nd.p+"|"+k+"|"+x[1];
     const card=el("div",{class:"pp-sen"}); const open=!!PP.open[id];
-    const pb=el("button",{class:"pp-pk",onclick:()=>{ if(PP.pick[id]) delete PP.pick[id]; else PP.pick[id]={st:stage,v:nd.n,p:nd.p,t:x[0],n:name,g:x[3]||""}; viewPropose(); }},PP.pick[id]?"빼기":"담기");
+    const pb=!ppSlots().some(q=>q===stage||q.startsWith(stage+"("))?null:el("button",{class:"pp-pk",onclick:()=>{ if(PP.pick[id]) delete PP.pick[id]; else PP.pick[id]={st:stage,v:nd.n,p:nd.p,t:x[0],n:name,g:x[3]||""}; viewPropose(); }},PP.pick[id]?"빼기":"담기");
     const gj=(D.prop.기전[x[1]]||[]);
-    card.append(...[out(x)?el("span",{class:"pp-tag"},"타 소구 예시 · "+(D.prop.메인[x[1]]||"")):null,
+    card.append(...[out(x)?el("span",{class:"pp-tag"},ppOutWhy(x[1],ctx)):null,
       el("p",{class:"pp-q"},"「"+x[0]+"」"),
-      x[3]&&!stage.startsWith("근거")?el("p",{class:"pp-sub"},"기법 "+x[3]):null,
+      x[3]&&!stage.startsWith("근거")?el("p",{class:"pp-sub"},((stage==="후킹"||stage==="CTA")?"기법 ":"")+x[3]):null,
       stage.startsWith("근거")&&gj.length?el("p",{class:"pp-sub"},"기전 순서 "+gj.join(" → ")):null,
-      ppMeta(x[1],P,open,()=>{ PP.open[id]=!open; viewPropose(); }),
+      x[4]&&x[4].length?el("p",{class:"pp-sub"},"문장 종류 "+[...new Set(x[4])].join(" · ")):null,
+      ppMeta(x[1],P,open,()=>{ PP.open[id]=!open; ppRedraw(); }),
       open?ppBodyBox(name,x[2]):null, pb].filter(Boolean));
     box.append(card); });
   if(rows.length>30) box.append(el("p",{class:"pp-sub"},"이 밖에 "+(rows.length-30)+"개가 더 있습니다."));
   if(!rows.length) box.append(el("p",{class:"dim"},"이 값에 딸린 문장이 없습니다."));
   return box; }
-function ppSlots(){ return ["후킹","문제제기","해결 주장","근거(메인)"].concat(PP.sub!=="전체"&&PP.sub!==PP_SOLO?["근거(서브)"]:[],["CTA"]); }
+/* 고르는 순서 = 메인 근거(주장·기전) → 근거 깊이 → 해결 상황 → 페르소나 → 문제제기 → 후킹 → CTA. 구조는 고르는 칸이 아니라 결과(마지막 탭에서 확인만) */
+const PP_ORD=["후킹","문제제기","메인 근거","해결 상황","CTA","페르소나","구조","근거(메인)","근거(서브)"];
+const ppLbl=s=>s==="메인 근거"?"근거":s;   /* 화면 이름: 메인 근거 → 근거, 재문제제기 → 근거 뒤 문제제기. 옛 「근거」 탭(깊이)은 없앴다 */
+function ppSlots(){ return ["소구","후킹","문제제기","메인 근거","해결 상황","CTA","페르소나"]; }
+/* 앞 칸에서 담은 값으로 뒤 칸을 좁힌다 — 담은 값의 노드(트리 경로)에 든 원고만 남겨 다시 센다. 3편 미만으로 줄면 좁히지 않은 값으로 돌아간다 */
+function ppNodeTs(p){ const a=p.split(">"); let nd=((D.prop.단계||[]).find(s=>s.이름===a[0])||{}).트리; for(const n of a.slice(1)){ if(!nd) return null; nd=(nd.k||[]).find(x=>x.n===n); } return nd?nd.ts:null; }
+function ppNarrow(base,slot){
+  if(PP.nar===false||!base) return base;
+  const at=PP_ORD.indexOf(slot); if(at<0) return base;
+  const by={}, seen={}; Object.values(PP.pick).forEach(p=>{ const k=PP_ORD.indexOf(p.st); if(k<0||k===at||seen[p.st+"|"+p.p]) return; seen[p.st+"|"+p.p]=1;
+    const ts=ppNodeTs(p.p); if(!ts) return; const o=by[p.st]=by[p.st]||{ids:new Set(),nm:[]}; ts.forEach(i=>o.ids.add(i)); o.nm.push(p.p.split(">").slice(1).join("›")); });
+  const sts=Object.keys(by); if(!sts.length) return base;
+  const cut=c=>{ const ids=new Set(); c.ids.forEach(i=>{ if(sts.every(s=>by[s].ids.has(i))) ids.add(i); }); let n=0,w=0,nE=0,wE=0; const P=c.P;
+    ids.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(s.in){ n++; if(s.ok) w++; } if(P.pa){ const s2=ppStat(i,P.pa,P.pb); if(s2.in){ nE++; if(s2.ok) wE++; } } });
+    return Object.assign({},c,{ids,all:false,memo:new Map(),jm:new Map(),n,w,base:n?w/n:0,baseE:nE?wE/nE:0}); };
+  const nm=sts.map(s=>(s.startsWith("근거")?"근거":s)+" "+[...new Set(by[s].nm)].join(", ")).join(" · ");
+  const r=cut(base); if(r.n<3) return Object.assign({},base,{fell:nm,fellN:r.n});
+  r.lb=base.lb+" · "+nm; r.nar=nm; r.pickSets=by; if(base.sel){ r.sel=cut(base.sel); r.sel.pickSets=by; } return r; }
+function ppCompact(a){ /* 같은 값 밑의 ◆·✦·↳ 말은 한 값 뒤에 묶어 적는다(지시문이 길어지지 않게) */
+  const g=new Map(); a.forEach(s=>{ const m=s.search(/ › [◆✦↳]/), b=m<0?s:s.slice(0,m), t=m<0?"":s.slice(m+3); if(!g.has(b)) g.set(b,[]); if(t) g.get(b).push(t); });
+  return [...g].map(([b,t])=>t.length?b+" › ["+t.join(" / ")+"]":b); }
 function ppBrief(P,ctx,bans){
-  const L=["샐러그리스 광고 원고를 써 주세요. 소구: 메인 "+PP.main+" · 서브 "+PP.sub+" · 기준 기간 "+P.a+"~"+P.b+" · 성공선 ROAS "+Math.round(PP.cut*100)+"% 이상",
-    "순서: 후킹 → 문제제기 → 해결 주장 → 근거 → CTA. 후킹과 CTA는 여러 문장이 한 덩어리입니다. 참고 문장은 그대로 베끼지 말고 같은 뜻의 새 워딩으로 쓰세요.",""];
-  ppSlots().forEach(slot=>{ const it=Object.values(PP.pick).filter(p=>p.st===slot); L.push("["+slot+"]");
-    if(PP.none[slot]){ L.push("  근거 없이 씁니다"); return; }
-    if(!it.length) L.push("  (고른 값 없음)");
-    const by={}; it.forEach(p=>{ (by[p.p]=by[p.p]||{v:p.v,p:p.p.split(">").slice(1).join(" › "),t:[],g:p.g,k:p.p.split(">")}).t.push(p.t); });
-    Object.values(by).forEach(b=>{ L.push("  값: "+b.p); const Z=(D.prop.뜻||{}), st0=b.k[0]; if(b.g&&(st0==="후킹"||st0==="CTA")) L.push("    기법 순서: "+b.g); const mn=st0==="근거"?(Z.근거||{})[b.k[1]]:((Z[st0]||{})[b.k[1]]); if(mn) L.push("    뜻: "+mn); b.t.forEach(t=>L.push("    참고 문장: 「"+t.replace(/\n/g," / ")+"」")); }); });
-  L.push("","[쓰지 말 것] "+(bans.length?bans.join(" / "):"없음"));
-  const BN=D.prop.배운것||[]; if(BN.length){ L.push("","[우리 데이터에서 배운 것 — 상관이지 인과 아님, 위 라벨과 어긋나면 위 라벨이 우선]"); BN.forEach(x=>L.push("  - "+x)); }
-  L.push("","[쓰는 법] 위 값들을 후킹 → 문제제기 → 해결 주장 → 근거 → CTA 순서로 이어 한 편의 대본으로 쓴다. 해결 주장은 문제제기 뒤, 근거 앞에 둔다. 고른 값의 「뜻」대로 쓰되 문장은 새로 쓴다. 한 문장씩 줄을 바꾼다.");
+  const leaf=x=>x.split(/[>›]/).pop().replace(/[◇◆✦↳]/g,"").trim(), uniq=a=>[...new Set(a.filter(Boolean))];
+  const L=["샐러그리스 광고 원고를 써 주세요."+(PP.main!=="전체"?" 소구: "+ppLabel(PP.main,PP.sub):"")];
+  const per=Object.values(PP.pick).filter(p=>p.st==="페르소나"); if(per.length) L.push("페르소나: "+uniq(per.map(p=>leaf(p.p))).join(" / "));
+  L.push("");
+  const Z=D.prop.뜻||{};
+  ppFlowOrder().filter((x,k,arr)=>arr.indexOf(x)===k).forEach(slot=>{ const it=Object.values(PP.pick).filter(p=>p.st===slot);
+    if(PP.none[slot]){ L.push(ppLbl(slot)+": 없이 씁니다",""); return; }
+    if(!it.length) return;
+    const nm=uniq(it.map(p=>leaf(p.p))), ex=uniq(it.map(p=>p.t&&p.t.replace(/\n/g," / "))).slice(0,4);
+    L.push(ppLbl(slot)+": "+nm.join(" / "));
+    if(slot==="메인 근거"){ const ch=[], sn={}; it.forEach(p=>{ const j=D.prop.원고.indexOf(p.n), g=j>=0?(D.prop.기전[j]||[]):[]; if(g.length&&!sn[g.join()]){ sn[g.join()]=1; ch.push(g); } });
+      if(ch[0]) L.push("  "+ch[0].join(" → ")+(PP.main!=="전체"&&!/가라앉|해소|사라|줄|편안|안정|호전|진정/.test(ch[0][ch[0].length-1]||"")?" → "+PP.main+" 증상이 가라앉는다":"")); }
+    ex.forEach(t=>L.push("  예시: 「"+t+"」")); L.push(""); });
+  L.push("예시 문장을 참고해서 페르소나와 상황에 맞는 문장으로 만들어주세요.");
   return L.join("\n"); }
 function ppCols(root,ctx,sel,setSel,title,slot){
   const path=ppResolve(root,ctx,sel), cols=el("div",{class:"pp-cols"});
   for(let d=0;d<path.length;d++){
     const parent=d===0?root:path[d-1], list=ppSorted(parent.k||[],ctx);
-    const col=el("div",{class:"pp-col"},ppInfo(parent,ctx,d===0?title:parent.n));
-    list.forEach(([c])=>col.append(ppItem(c,ctx,c===path[d],()=>setSel(path.slice(0,d).map(x=>x.n).concat(c.n)))));
+    const col=el("div",{class:"pp-col"},ppInfo(parent,ctx,d===0?ppLbl(title):parent.n));
+    const mk=parent.p||title, 펼 = (PP.more=PP.more||{})[mk], 한도=12, 보임=펼||list.length<=한도+3 ? list : list.filter(([c],k)=>k<한도||c===path[d]);
+    보임.forEach(([c])=>col.append(ppItem(c,ctx,c===path[d],()=>setSel(path.slice(0,d).map(x=>x.n).concat(c.n)))));
+    if(list.length>한도+3) col.append(el("a",{class:"pp-lk",onclick:()=>{ PP.more[mk]=!펼; viewPropose(); }},펼?"접기 (위 "+한도+"개만)":"나머지 "+(list.length-보임.length)+"개 더 보기 (편수 적은 순)"));
     cols.append(col); }
   const last=path[path.length-1];
-  if(last&&last.s) cols.append(el("div",{class:"pp-col wide"},ppInfo(last,ctx,last.n+" — 실제 문장",true),ppSentences(last,ctx,slot)));
+  if(last&&slot==="페르소나"){ const id="pv|"+last.p, on=!!PP.pick[id];
+    cols.append(el("div",{class:"pp-col wide"},ppInfo(last,ctx,path.map(x=>x.n).join(" › ")+" — 말하는 사람",true),
+      el("p",{class:"pp-sub"},"페르소나는 문장을 고르지 않고 값만 고릅니다."),
+      el("button",{class:"pp-pk",onclick:()=>{ if(on) delete PP.pick[id]; else PP.pick[id]={st:"페르소나",v:last.n,p:last.p,t:"",n:"",g:""}; viewPropose(); }},on?"빼기":"이 페르소나 담기"))); }
+  else if(last&&last.s) cols.append(el("div",{class:"pp-col wide"},ppInfo(last,ctx,last.n+" — 실제 문장",true),(slot==="메인 근거"&&path[1]&&path[1].s?ppTypeSum(path[1],ctx):null)||"",ppSentences(last,ctx,slot)));
+  const fr=null;   /* 구조(칸 순서) 줄은 화면에서 뺐다 — 순서는 기본값을 쓴다 */
+  const sl=slot==="해결 상황"?ppStructLine(ctx,"해결반복","문제→해결을 2번 이상 되풀이한 원고","1번만 한 원고"):null;
+  if(sl||fr) return el("div",{},fr||"",sl||"",(sl&&PP_OPT.includes(slot))?el("p",{class:"pp-sub"},"이 칸은 고르지 않으면 지시문에 이 자리가 들어가지 않고, AI도 쓰지 않습니다."):"",cols);
   return cols; }
 /* 메인×서브 — 한 원고는 메인 1개, 서브 0~여럿. P소재는 뺀다. 기간 안 모든 원고로 센다(소구 필터와 무관). */
 function ppPairs(P){
@@ -6635,36 +6711,47 @@ function ppAlertRow(r,go){
 function ppScriptRow(i,P,hit,extra,note){
   const name=D.prop.원고[i], id="sr|"+name+"|"+(extra||""), open=!!PP.open[id];
   return el("div",{class:"pp-sen"},
-    ppMeta(i,P,open,()=>{ PP.open[id]=!open; viewPropose(); }),
+    ppMeta(i,P,open,()=>{ PP.open[id]=!open; ppRedraw(); }),
     note?el("p",{class:"pp-sub"},note):null,
     (D.prop.기전[i]||[]).length&&extra==="pair"?el("p",{class:"pp-sub"},"기전 순서 "+D.prop.기전[i].join(" → ")):null,
     open?ppBodyBox(name,hit):null); }
 function ppPairDetail(m,P){
   const O=D.prop, pr=PP.pair; if(!pr) return;
-  const ids=[]; O.원고.forEach((_,i)=>{ if(ppP(i)||O.메인[i]!==pr.x) return; const sb=O.서브[i]||[];
+  const ids=[]; O.원고.forEach((_,i)=>{ if(O.메인[i]!==pr.x||ppKind["P 소재"](i)) return; const sb=O.서브[i]||[];
     if(pr.s===PP_SOLO){ if(sb.length) return; } else if(pr.s!=="전체"&&!sb.includes(pr.s)) return;
     if(ppStat(i,P.a,P.b).in) ids.push(i); });
   ids.sort((a,b)=>ppRoas(b,P)-ppRoas(a,P));
   const w=ids.filter(i=>ppStat(i,P.a,P.b).ok).length, name=pr.x+(pr.s==="전체"?"":" + "+pr.s);
-  const box=el("div",{class:"pp-pd"},el("div",{class:"pp-evh"},el("b",{},name+" — "+ids.length+"편 중 "+w+"편 성공"),
-    el("a",{class:"pp-lk",onclick:()=>{ PP.main=pr.x; PP.sub=pr.s; PP.st=O.단계[0].이름; PP.sel=[]; PP.selE={main:[],sub:[]}; viewPropose(); }},"이 조합으로 문장 고르기")));
+  const box=el("details",{class:"pp-pd",...(PP.pairOpen?{open:""}:{})},el("summary",{class:"pp-evh"},el("b",{},name+" — 이 소구를 쓴 원고 "+ids.length+"편 중 "+w+"편 성공"),el("span",{class:"pp-sub"}," (눌러서 원고 목록 보기)")),
+    el("p",{class:"pp-sub"},el("a",{class:"pp-lk",onclick:()=>{ PP.main=pr.x; PP.sub=pr.s; PP.st="바로 쓰기"; PP.sel=[]; PP.selE={main:[],sub:[]}; viewPropose(); }},"이 소구로 원고 쓰기 →")," ",el("a",{class:"pp-lk",onclick:()=>{ PP.main=pr.x; PP.sub=pr.s; PP.st=O.단계[0].이름; PP.sel=[]; PP.selE={main:[],sub:[]}; viewPropose(); }},"이 소구로 문장 하나씩 고르기")));
   ids.forEach(i=>{ const h=new Set(((O.hl[i]||{})[pr.x]||[]).concat(pr.s&&pr.s!=="전체"&&pr.s!==PP_SOLO?((O.hl[i]||{})[pr.s]||[]):[])); box.append(ppScriptRow(i,P,[...h],"pair")); });
   if(!ids.length) box.append(el("p",{class:"pp-sub"},"이 기간에 쓴 원고가 없습니다."));
+  box.addEventListener("toggle",()=>{ PP.pairOpen=box.open; });
   m.append(box); }
 function ppPairView(m,P,A,go){
-  const R=A.R, base=R.base;
-  const mains=Object.entries(R.M).filter(a=>a[1][1]>=3).sort((a,b)=>b[1][1]-a[1][1]).map(a=>a[0]);
-  const subs=Object.entries(R.S).filter(a=>a[1][1]>=3).sort((a,b)=>b[1][1]-a[1][1]).map(a=>a[0]);
-  const pick=(x,s)=>{ PP.pair={x,s}; viewPropose(); };
-  const cell=(c,x,s,tip)=>{ if(!c) return el("td",{class:"e"},"");
-    const v=Math.min((c[0]/c[1])/Math.max(base,0.01),2)/2, on=PP.pair&&PP.pair.x===x&&PP.pair.s===s;
-    return el("td",{class:on?"on":"",onclick:()=>pick(x,s),title:tip+" "+c[0]+"/"+c[1]+"편",style:"background:"+(c[0]?"color-mix(in srgb,var(--ok) "+Math.round(8+v*60)+"%,transparent)":"var(--tint)")+(c[1]<3?";opacity:.55":"")},c[0]+"/"+c[1]); };
-  const tb=el("table",{class:"pp-mx"}); tb.append(el("tr",{},el("th",{},"메인＼서브"),el("th",{},PP_SOLO),...subs.map(s=>el("th",{},s))));
-  mains.forEach(x=>{ const mm=R.M[x], row=el("tr",{},el("th",{class:"lk",onclick:()=>pick(x,"전체")},x,el("span",{class:"pp-sub"}," "+mm[0]+"/"+mm[1])));
-    row.append(cell(R.SOLO[x],x,PP_SOLO,x+" 단독"));
-    subs.forEach(s=>row.append(x===s?el("td",{class:"e"},""):cell(R.MS[x+"|"+s],x,s,x+" + "+s))); tb.append(row); });
+  const O=D.prop, K=i=>ppKind["P 소재"](i)?"P소재":ppKind["드라마형"](i)?"드라마":"일반", M={}, SO={}, MS={}, S={}, add=(o,k,st,e,kd)=>{ const g=o[k]=o[k]||{n:0,w:0,nE:0,wE:0,kd:{}}; if(st.in){ g.n++; const q=g.kd[kd]=g.kd[kd]||[0,0]; q[1]++; if(st.ok){ g.w++; q[0]++; } } if(e&&e.in){ g.nE++; if(e.ok) g.wE++; } };
+  O.원고.forEach((nm,i)=>{ const x=O.메인[i]; if(!x||ppKind["P 소재"](i)) return; const st=ppStat(i,P.a,P.b), e=P.pa?ppStat(i,P.pa,P.pb):null, kd=K(i), sb=O.서브[i]||[];
+    add(M,x,st,e,kd); if(!sb.length) add(SO,x,st,e,kd); sb.forEach(y=>{ if(y===x) return; add(MS,x+"|"+y,st,e,kd); add(S,y,st,e,kd); }); });
+  let T=[0,0]; Object.values(M).forEach(g=>{ T[0]+=g.n; T[1]+=g.w; }); const base=T[0]?T[1]/T[0]:0, pc=(w,n)=>n?Math.round(w/n*100)+"%":"-";
+  const mains=Object.entries(M).filter(a=>a[1].n>=1).sort((a,b)=>b[1].w-a[1].w||(b[1].w/Math.max(b[1].n,1))-(a[1].w/Math.max(a[1].n,1))).map(a=>a[0]);
+  const subs=Object.entries(S).filter(a=>a[1].n>=3).sort((a,b)=>b[1].n-a[1].n).map(a=>a[0]);
+  const pick=(x,s)=>{ PP.pair={x,s}; PP.pairOpen=false; viewPropose(); };
+  const cell=(c,x,s,tip)=>{ if(!c||!c.n) return el("td",{class:"e"},"");
+    const v=Math.min((c.w/c.n)/Math.max(base,0.01),2)/2, on=PP.pair&&PP.pair.x===x&&PP.pair.s===s;
+    return el("td",{class:on?"on":"",onclick:()=>pick(x,s),title:tip+" "+c.w+"/"+c.n+"편",style:"background:"+(c.w?"color-mix(in srgb,var(--ok) "+Math.round(8+v*60)+"%,transparent)":"var(--tint)")+(c.n<3?";opacity:.55":"")},c.w+"/"+c.n); };
+  m.append(el("p",{class:"pp-sub"},"메인(줄)과 서브(칸)별로 이 기간 판정된 광고 중 몇 편이 성공했는지입니다. 일반 원고와 드라마를 셌고(P소재는 프로모션이라 뺐습니다), 전체 평균은 "+pc(T[1],T[0])+"("+T[1]+"/"+T[0]+"편)입니다. 칸 색이 진할수록 평균보다 잘됩니다(3편 미만은 흐리게). 줄 이름이나 칸을 누르면 그 소구를 쓴 원고를 펼쳐 볼 수 있습니다."));
+  const tb=el("table",{class:"pp-mx"}); tb.append(el("tr",{},el("th",{},"메인＼서브"),el("th",{},PP_SOLO),...subs.map(s=>el("th",{},s,el("span",{class:"pp-sub"}," "+S[s].w+"/"+S[s].n)))));
+  mains.forEach(x=>{ const g=M[x], r=g.n?g.w/g.n:0, lab=g.n<3?["참고만",""]:(r>=base*1.25&&g.w>=2)?["잘되는 중","pp-g"]:r<=base*0.8?["약함","pp-r"]:["보통",""],
+      kd=["드라마"].filter(k=>g.kd[k]).map(k=>k+" "+g.kd[k][0]+"/"+g.kd[k][1]).join(" · "),
+      tr=(g.nE>=3&&g.n>=3)?(r>g.wE/g.nE+0.1?" ▲":r<g.wE/g.nE-0.1?" ▼":""):"",
+      row=el("tr",{},el("th",{class:"lk",onclick:()=>pick(x,"전체")},x,el("span",{class:"pp-sub"}," "+g.w+"/"+g.n+" ("+pc(g.w,g.n)+")"),el("span",{class:"pp-lab "+lab[1]},lab[0]+tr),kd?el("div",{class:"pp-sub"},"그중 "+kd):null));
+    row.append(cell(SO[x],x,PP_SOLO,x+" 단독"));
+    subs.forEach(y=>row.append(x===y?el("td",{class:"e"},""):cell(MS[x+"|"+y],x,y,x+" + "+y))); tb.append(row); });
   m.append(el("div",{class:"pp-mxw"},tb));
+  { const un=Object.keys(D.dd||{}).filter(nm=>!O.원고.includes(nm)); let n=0,w=0; un.forEach(nm=>{ const q=ppStatN(nm,P.a,P.b); if(q.in){ n++; if(q.ok) w++; } });
+    if(n) m.append(el("p",{class:"pp-sub"},"※ 본문을 못 찾아 소구를 모르는 광고 "+n+"편(성공 "+w+"편)은 이 표에 없습니다. ▲▼는 이전 기간보다 성공률이 10%p 넘게 오르내린 것입니다.")); }
   ppPairDetail(m,P);
+  if(PP.pair&&window.PP_SOGU) window.PP_SOGU(m,PP.pair.x,PP.pair.s);   /* 소구를 눌러야 그 소구의 잘되는 조합·테스트 조합이 나온다 */
   const box=el("div",{class:"pp-pl"}); A.L.slice(0,24).forEach(r=>box.append(ppAlertRow(r,go)));
   if(!A.L.length) box.append(el("p",{class:"pp-sub"},"이 기간엔 판정할 조합이 없습니다."));
   m.append(box); }
@@ -6677,66 +6764,147 @@ function ppOutView(m,P,kind){
   ids.forEach(i=>box.append(ppScriptRow(i,P,((O.hl[i]||{})[O.메인[i]]||[]),kind,O.메인[i]||"")));
   m.append(box); }
 /* ── 바로 쓰기 — 요즘 꼭 해볼 것 + 고르지 않아도 복사만 하면 되는 AI 지시문 (A안: 잘되는 값 / B안: 빨리 테스트 한 칸 넣기) ── */
+const PP_NOINFO=new Set(["밝히지 않음","안 밝힘","없음","화자 없음","성별 안 드러남","순서 섞임·없음","기타"]); /* 값이 아니라 「없다」는 뜻이라 안으로 고르지 않는다 */
 const PP_SKIP=new Set(["테스트!","금지","안 씀","쉬는 값","참고만"]);
-function ppTopSentence(nd,ctx){
+function ppTopSentence(nd,ctx){ return ppTopSentences(nd,ctx,1)[0]||null; }
+function ppTopSentences(nd,ctx,k){
   const P=ctx.P, selIds=ctx.sel&&ctx.sel.ids;
   let rows=(nd.s||[]).filter(x=>!ppP(x[1])&&(!ctx.ids||ctx.ids.has(x[1])));
   const inP=rows.filter(x=>ppStat(x[1],P.a,P.b).in); if(inP.length) rows=inP;
   rows=rows.slice().sort((a,b)=>((selIds&&!selIds.has(a[1]))?1:0)-((selIds&&!selIds.has(b[1]))?1:0)||ppRoas(b[1],P)-ppRoas(a[1],P));
-  return rows[0]||null; }
+  const seen=new Set(), out=[]; for(const r of rows){ if(seen.has(r[1])) continue; seen.add(r[1]); out.push(r); if(out.length>=k) break; }
+  return out; }
 function ppBans(단계,cxOf){
-  const bans=[]; 단계.forEach(s=>{ const cc=cxOf(s.이름), walk=(nd,names)=>{ const j=ppJudge(nd,cc); if(j.l==="금지"&&j.e.n>=3){ bans.push(s.이름+" › "+names.join(" › ")); return; } (nd.k||[]).forEach(c=>walk(c,names.concat(c.n))); }; (s.트리.k||[]).forEach(c=>walk(c,[c.n])); });
+  const bans=[]; 단계.forEach(s=>{ if(s.이름==="구조") return; const cc=cxOf(s.이름), walk=(nd,names)=>{ const j=ppJudge(nd,cc); if(j.l==="금지"&&j.e.n>=3){ bans.push(s.이름+" › "+names.join(" › ")+" ("+j.e.w+"/"+j.e.n+"편 성공)"); return; } (nd.k||[]).forEach(c=>walk(c,names.concat(c.n))); }; (s.트리.k||[]).forEach(c=>walk(c,[c.n])); });
   return bans; }
 /* 한 자리에서 맨 위 값을 따라 내려가며 고른다. mode "test" 면 첫 단계에서 빨리 테스트 값을 우선 */
-function ppAutoSlot(root,cx,mode){
+function ppAutoSlot(root,cx,mode,want){
   const path=[]; let nd=root, first=true;
   while(nd.k&&nd.k.length){
-    const S=ppSorted(nd.k,cx); let c=null;
-    if(mode==="test"&&first) c=(S.find(x=>x[1].l==="테스트!")||[])[0];
-    if(!c) c=(S.find(x=>!PP_SKIP.has(x[1].l)&&!(x[0].n==="소구 없음"&&PP.main!=="전체"))||S.find(x=>x[1].l!=="금지")||S[0]||[])[0];
+    const S=ppSorted(nd.k.filter(z=>!/^[✦↳◆◇]/.test(z.n)),cx); if(!S.length) break; let c=null;
+    if(mode==="test"&&first) c=(S.find(x=>want&&x[0].n===want&&x[1].l==="테스트!")||S.find(x=>x[1].l==="테스트!")||[])[0];
+    if(!c) c=(S.find(x=>!PP_SKIP.has(x[1].l)&&!PP_NOINFO.has(x[0].n)&&!(x[0].n==="소구 없음"&&PP.main!=="전체"))||S.find(x=>x[1].l!=="금지"&&!PP_NOINFO.has(x[0].n))||S.find(x=>x[1].l!=="금지")||S[0]||[])[0];
     if(!c) break; path.push(c); nd=c; first=false;
     if(path.length>=3) break; }
   return path; }
-function ppAutoBrief(mode,P,ctx,mkctx,cxOf,단계,only){
-  const savedPick=PP.pick, savedNone=PP.none, rows=[], pick={}; PP.pick=pick; PP.none={};
+function ppAutoBrief(mode,P,ctx,mkctx,cxOf,단계,only,want){
+  const savedPick=PP.pick, savedNone=PP.none, rows=[], pick={}, LV=[]; PP.pick=pick; PP.none={};
   ppSlots().forEach((slot,si)=>{
+    if(PP_OPT.includes(slot)) return;   /* 선택 칸은 자동으로 채우지 않는다 — 쓸지 말지는 사람이 고른다 */
     const st=slot.startsWith("근거")?"근거":slot, 단=단계.find(s=>s.이름===st); if(!단) return;
-    const cx=st==="근거"?(slot==="근거(서브)"?mkctx({main:"전체"}):mkctx({sub:"전체"})):cxOf(st);
-    const path=ppAutoSlot(단.트리,cx,mode==="test"&&only===st?"test":"best"); if(!path.length) return;
-    const leaf=path[path.length-1], x=ppTopSentence(leaf,cx); if(!x) return;
-    const j=ppJudgeX(leaf,cx); rows.push({slot,txt:path.map(p=>p.n).join(" › "),l:j.lab||j.l,key:PP_LC[j.l]||""});
-    pick["auto|"+slot+"|"+si]={st:slot,v:leaf.n,p:leaf.p,t:x[0],n:D.prop.원고[x[1]],g:x[3]||""}; });
+    const cx=ppNarrow(st==="근거"?(slot==="근거(서브)"?mkctx({main:"전체"}):mkctx({sub:"전체"})):cxOf(st),slot);
+    let path=ppAutoSlot(단.트리,cx,mode==="test"&&only===st?"test":"best",want); if(path.length&&st==="페르소나"&&["참고만","금지"].includes(ppJudgeX(path[0],cx).l)) path=[]; if(!path.length) return;
+    const leaf=path[path.length-1], xs=st==="페르소나"?[["",0,[],""]]:ppTopSentences(leaf,cx,3), x=xs[0]; if(!x) return;
+    const j=ppJudgeX(leaf,cx); rows.push({slot,txt:path.map(p=>p.n).join(" › "),l:j.lab||j.l,key:PP_LC[j.l]||"",st:j.e.n?(j.e.w+"/"+j.e.n+"편 성공"+(j.e.w?" · "+PPM.filter(m=>j.e.mc[m]).map(m=>PPMN[m]).join("·"):"")):"쓴 원고 없음",why:j.why});
+    xs.forEach((y,q)=>{ pick["auto|"+slot+"|"+si+"|"+q]={st:slot,v:leaf.n,p:leaf.p,t:y[0],n:y[0]?D.prop.원고[y[1]]:"",g:y[3]||""}; });   /* 뒤 칸 좁히기용 임시 */
+    LV.push({slot,si,leaf,xs,st,cx}); });
+  /* 앵커 원고 — 칸마다 따로 최고 문장을 가져오면 서로 다른 원고에서 와서 앞뒤가 안 맞는다(근거가 짚는 문제와 고른 문제가 다름 등). 고른 값들을 가장 많이 함께 쓴 성공 원고를 하나 정해, 그 원고의 문장이 있으면 그것을 참고로 쓴다 */
+  const sc={}; LV.forEach(o=>{ if(o.st==="페르소나") return; (o.leaf.ts||[]).forEach(i=>{ if(ppP(i)) return; sc[i]=(sc[i]||0)+1; }); });
+  const anc=Object.keys(sc).map(Number).sort((a,b)=>(sc[b]-sc[a])||((ppStat(b,ctx.P.a,ctx.P.b).ok?1:0)-(ppStat(a,ctx.P.a,ctx.P.b).ok?1:0))||(ppRoas(b,ctx.P)-ppRoas(a,ctx.P)))[0];
+  LV.forEach(o=>{ Object.keys(pick).forEach(k=>{ if(k.startsWith("auto|"+o.slot+"|"+o.si+"|")) delete pick[k]; }); let xs=o.xs; if(anc!=null&&o.st!=="페르소나"){ const m=(o.leaf.s||[]).filter(y=>y[1]===anc).slice(0,3); if(m.length) xs=m; else xs=xs.slice(0,1); }   /* 앵커에 그 값이 없으면 여러 원고에서 끌어오지 않고 한 문장만 */
+    xs.forEach((y,q)=>{ pick["auto|"+o.slot+"|"+o.si+"|"+q]={st:o.slot,v:o.leaf.n,p:o.leaf.p,t:y[0],n:y[0]?D.prop.원고[y[1]]:"",g:y[3]||""}; });
+    if(anc!=null&&o.st!=="페르소나") (o.leaf.k||[]).filter(c=>/^[✦↳◆◇]/.test(c.n)&&(c.ts||[]).includes(anc)).forEach((c,u)=>{ (c.s||[]).filter(y=>y[1]===anc).slice(0,2).forEach((y,q)=>{ pick["auto|"+o.slot+"|"+o.si+"|e"+u+"|"+q]={st:o.slot,v:c.n,p:c.p,t:y[0],n:D.prop.원고[y[1]],g:y[3]||""}; }); }); });
   let text=""; try{ text=ppBrief(P,ctx,ppBans(단계,cxOf)); } finally { PP.pick=savedPick; PP.none=savedNone; }
   return {rows,text}; }
 function ppUrgent(단계,cxOf,ctx){
   const out=[];
-  단계.forEach(s=>{ const cx=cxOf(s.이름), walk=(nd,names,d)=>{ (nd.k||[]).forEach(c=>{ const j=ppJudgeX(c,cx), nn=names.concat(c.n);
-      if(j.l==="테스트!") out.push({st:s.이름,t:nn.join(" › "),all:j.e.w+"/"+j.e.n+"편",sel:j.es?j.es.n:0,q:j.e.rate||0});
+  단계.forEach(s=>{ if(s.이름==="구조") return; const cx=cxOf(s.이름), walk=(nd,names,d)=>{ (nd.k||[]).forEach(c=>{ const j=ppJudgeX(c,cx), nn=names.concat(c.n);
+      if(j.l==="테스트!"&&!/^[✦↳◆◇]/.test(c.n)) out.push({st:s.이름,t:nn.join(" › "),all:j.e.w+"/"+j.e.n+"편",sel:j.es?j.es.n:0,q:j.e.rate||0});
       if(d<1) walk(c,nn,d+1); }); }; walk(s.트리,[],0); });
   return out.sort((a,b)=>b.q-a.q); }
+const PP_MYK="pp_mytests_salagris";
+function ppMyTests(){ try{ return JSON.parse(localStorage.getItem(PP_MYK)||"[]"); }catch(e){ return []; } }
+function ppMySave(a){ try{ localStorage.setItem(PP_MYK,JSON.stringify(a)); }catch(e){} }
+function ppLegend(){
+  const rows=[
+    ["성공","고른 기간 안에서 메타·틱톡·구글 중 한 곳이라도 지출 10만 원 이상, ROAS가 성공선 이상이면 그 원고는 성공입니다. 기간 밖(첫 7일·옛 성적)은 세지 않습니다. 어느 매체에서 성공했는지는 값 옆에 같이 적습니다."],
+    ["N/M편 성공","그 값을 쓴 원고 중 지출 10만 원 이상으로 판정된 M편 가운데 N편이 성공했다는 뜻입니다. M이 3 미만이면 「참고만」으로 두고 판단하지 않습니다."],
+    ["추천 · 차이 없음 · 금지","그 값의 성공률이 같은 소구·기간의 전체 평균보다 높으면 추천, 비슷하면 차이 없음, 낮으면 금지입니다. 편수가 적으면 우연일 수 있으니 편수를 꼭 같이 보세요."],
+    ["테스트 · 빨리 테스트","값 전체는 평균이지만 안쪽 한 갈래가 잘되면 테스트, 다른 소구에선 잘되는데 이 소구에선 한 번도 안 써 봤으면 빨리 테스트입니다."],
+    ["고르는 순서","소구 → 후킹 → 문제제기 → 근거 → 해결 상황 → CTA(페르소나는 따로)가 기본 순서지만, 어느 칸에서든 「담기」할 수 있고 담은 값은 다른 칸을 그 값을 쓴 원고들 안에서 다시 계산하게 합니다(원고가 3편 미만으로 줄면 좁히지 않고 그렇게 말해 줍니다). 맨 위 「고른 길」에는 담은 값마다 자체 성적을 따로 적으니, 어떤 근거가 그 자체로 잘되는지도 거기서 봅니다."],
+    ["◇ 원리","값 이름 앞의 ◇는 그 문장에 쓰인 광고 심리 원리입니다(WONGO 인사이트 22개: 손실회피·사회적 증거·희소성·권위·구체적 장면 등). 같은 값 안에서 어떤 원리를 문장에 쓴 원고가 잘됐는지 보고 고르면, 지시문에서 그 원리를 문장에 쓰게 합니다. 쓴 원고가 적은 원리는 참고만 하세요."],
+    ["◆ 용어","값 이름 앞의 ◆는 원고가 문제·근거·해결을 부른 말입니다. 앞 ◆(예: 피부 처짐·주름)는 같은 뜻의 묶음, 그 밑 ◆(예: 할머니 같은 피부)는 실제 낱말입니다. 묶음만 골라도 되고 낱말까지 내려가 비교해도 됩니다. 낱말 하나는 쓴 원고가 한두 편뿐이라 성적은 참고만 하세요."],
+    ["✦ 특이 소재","값 이름 앞의 ✦는 원고가 그 칸에 곁들인 구체 이야기·사실(예: 이집트 천연 방부제)입니다. 별도 탭이 아니라 근거·해결 상황·문제제기·후킹 각 값 밑의 한 층이고, 여러 개 담아도 됩니다. 한 번만 쓰인 것도 올라오며 편수가 적으면 「참고만」입니다. 「왜 그런 성분이 생겼나」를 대는 이야기는 메인 근거 밑 「↳」 값입니다."],
+    ["해결 상황","문제가 풀린 뒤의 구체적 모습. 같은 열감도 「10분 만에 가라앉음」(빠른 시간)과 「베개가 안 젖음」(일상 장면)은 다른 값입니다. 제품 이름을 부르는 말이 아니라 시청자가 보게 될 결과이고, 여러 개 담아도 됩니다."],
+    ["근거","주장 = 제품이 몸에서 무엇을 한다고 말하나(호르몬 자체·대체 / 호르몬이 나오게 함 / 몸이 적응·증상 진정 / 증상 해결 결과만 / 호르몬 외 기전). 근거 = 왜 그렇게 되는지 대는 이유(에스트로볼롬 재흡수 · 채소·식단 조합 · MDT가 신경·뇌 자극 · 세포·영양소 보충 · 개별 성분 · 기전 없음). AI가 원고마다 읽은 값입니다."],
+    ["페르소나","정체 = 말하는 사람이 누구인가 / 자격 = 그 사람이 앞세우는 권위(직책·전문직·직접 경험 등). 남의 권위(추천인·유럽·기관)는 페르소나가 아니라 근거›권위입니다."],
+    ["근거 · 자리별 근거","「근거」 칸은 제품이 내세운 주장을 받치는 근거(기전에 가까움)입니다. 후킹·문제제기·CTA 값 밑에 붙은 「근거 · 권위」「근거 · 기전(원리)」 같은 한 층은 그 자리를 어떤 근거로 받칠지 고르는 칸입니다(증상마다 다르게 보입니다)."],
+    ["근거 깊이","바로 말함 = 이유 없이 주장 / 이유까지 = 원리 한 단계 / 이유의 이유까지 = 그 원리의 근거까지."],
+    ["주의","① 코딩은 AI가 읽은 값이라 틀릴 수 있습니다(원고를 열어 확인하세요). ② 성공률은 상관이지 인과가 아닙니다. ③ 드라마·P소재는 따로 탭에 둡니다."]];
+  return el("details",{class:"pp-al"},el("summary",{class:"pp-ct"},"화면 읽는 법 (처음이면 펼쳐 보세요)"),
+    ...rows.map(r=>el("p",{class:"pp-sub"},el("b",{},r[0]+" — "),r[1]))); }
+function ppMyBox(redraw){
+  const box=el("div",{class:"pp-bk"},el("h3",{},"내가 해보고 싶은 테스트"),
+    el("p",{class:"pp-sub"},"적어 두면 아래 모든 안의 지시문 끝에 「꼭 넣어 볼 테스트」로 같이 들어갑니다. 자유 문장이라 몇 편 썼는지는 세지 않습니다(그 값이 트리에 있으면 해당 탭에서 확인하세요). 이 브라우저에 저장됩니다."));
+  const list=ppMyTests();
+  list.forEach((t,i)=>box.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"테스트 "+(i+1)),el("span",{},t+" ",el("a",{class:"pp-lk",onclick:()=>{ list.splice(i,1); ppMySave(list); redraw(); }},"지우기")))));
+  if(!list.length) box.append(el("p",{class:"dim"},"아직 없음"));
+  const inp=el("input",{type:"text",placeholder:"예) 이혼 선언 장면 넣기 / 제품은 가격까지만 언급",style:"width:70%"});
+  const add=()=>{ const v=inp.value.trim(); if(!v) return; list.push(v); ppMySave(list); redraw(); };
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter") add(); });
+  box.append(el("div",{style:"margin-top:8px"},inp," ",el("button",{class:"pp-cp",onclick:add},"추가")));
+  return box; }
+function ppLabel(main,sub){ return main+(sub&&sub!=="전체"?(sub===PP_SOLO?" (서브 없음)":" + "+sub):""); }
+function ppCopyBtn(label,text,onCopy){ const cp=el("button",{class:"pp-cp",onclick:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{}); }catch(e){} if(onCopy) onCopy(); cp.textContent="복사됨"; setTimeout(()=>{ cp.textContent=label; if(onCopy) ppRedraw(); },1200); }},label); return cp; }
+/* 소구 하나(메인+서브)를 정한 카드 — 이미 잘되는 것(추천) 지시문 + 테스트하고 싶은 것 지시문. 둘 다 복사하면 제목이 정해진다 */
+function ppSoguCard(m,P,mkctx,단계,s,sub,열기,머리){
+  const mine=ppMyTests(), sv={main:PP.main,sub:PP.sub}, lb=ppLabel(s,sub), sb=sub||"전체";
+  const withT=(t,title)=>"[제목: 다 쓴 뒤 원고 내용에서 뽑은 5자 이내 말로 맨 위에 적기. 형식 말_T("+lb.replace(" + ","_").replace(" (서브 없음)","")+") 예) 올리브잎_T(갱년기_열감)]"+"\n\n"+t+(mine.length?"\n\n[꼭 넣어 볼 테스트 — 사용자가 직접 정한 것. 위 값들에 더해 이것을 이번 원고에 반드시 넣어라]\n"+mine.map(x=>"  - "+x).join("\n"):"");
+  try{
+    PP.main=s; PP.sub=sb;
+    const c=mkctx({main:s,sub:sb}), call=mkctx({main:"전체",sub:"전체"}); call.sel=c;
+    const cx=n=>n==="구조"?mkctx({main:s,sub:sb,gu:"전체"}):n==="페르소나"?mkctx({main:s,sub:sb,pe:"전체",hw:"전체"}):(n==="CTA"||n==="후킹")?call:c, Us=ppUrgent(단계,()=>call,c);
+    const RB=ppAutoBrief("best",P,c,mkctx,cx,단계);
+    const box=el("details",{class:"pp-bk",...(열기?{open:""}:{})},el("summary",{class:"pp-ct"},(머리?머리+" — ":"")+"소구 「"+lb+"」 — 이 기간 "+c.w+"/"+c.n+"편 성공"+(c.n<5?" (편수가 적어 참고용)":"")));
+    box.append(el("p",{class:"pp-sub"},"값은 이 소구의 원고로 계산했습니다(후킹·CTA는 전체 원고 기준). 앞 칸에서 고른 값을 쓴 원고들 안에서 다음 칸을 다시 계산합니다."));
+    box.append(el("p",{class:"pp-ct"},"① 이 소구에서 가장 잘되는 조합 — 칸마다 성공률이 가장 높은 값으로 채웠습니다. 복사만 하면 됩니다"));
+    RB.rows.forEach(r=>box.append(el("div",{class:"pp-sl"},el("span",{class:"k"},r.slot),el("span",{},r.txt+" ",el("span",{class:"pp-lab "+r.key},r.l),el("span",{class:"pp-sub"}," "+r.st)))));
+    const t0="", txt0=withT(RB.text,t0);
+    box.append(el("div",{style:"margin:8px 0"},ppCopyBtn("이 지시문 복사",txt0)),
+      el("details",{},el("summary",{class:"pp-sub"},"지시문 보기"),el("pre",{class:"pp-q"},txt0)));
+    const tb=el("div",{class:"pp-al"},el("p",{class:"pp-ct"},"② 얼른 테스트해 볼 조합 — 다른 소구에선 잘됐는데 이 소구에선 안 써 본 값을 한 칸에 넣고, 나머지 칸은 ①처럼 가장 잘되는 값으로 채운 지시문입니다"));
+    if(!Us.length) tb.append(el("p",{class:"pp-sub"},"지금은 급히 테스트할 값이 없습니다. ①대로 쓰면 됩니다."));
+    Us.slice(0,6).forEach(u=>{ const nm=u.t.split(" › ")[0], val=u.st+" › "+u.t, t1="", RT=ppAutoBrief("test",P,c,mkctx,cx,단계,u.st,nm), txt=withT(RT.text,t1), one=el("div",{class:"pp-al"});
+      one.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"새로 넣는 값"),el("span",{},el("b",{},u.st+" › "+u.t)," ",el("span",{class:"pp-lab pp-r"},"빨리 테스트"),el("span",{class:"pp-sub"}," 전체 원고에선 "+u.all+" 성공 · 이 소구에선 "+u.sel+"편 씀"))));
+      RT.rows.forEach(r=>one.append(el("div",{class:"pp-sl"},el("span",{class:"k"},r.slot),el("span",{},r.txt+" ",el("span",{class:"pp-lab "+r.key},r.l),el("span",{class:"pp-sub"}," "+r.st)))));
+      one.append(el("div",{style:"margin:6px 0"},ppCopyBtn("이 조합 지시문 복사",txt)),
+        el("details",{},el("summary",{class:"pp-sub"},"지시문 보기"),el("pre",{class:"pp-q"},txt)));
+      tb.append(el("details",{},el("summary",{class:"pp-sub"},u.st+" › "+u.t+" 를 넣은 조합"),one)); });
+    box.append(tb); m.append(box);
+  } finally { PP.main=sv.main; PP.sub=sv.sub; } }
+function ppStatN(nm,a,b){ const dd=(D.dd||{})[nm]||{}, r={in:false,ok:false}; for(const x in dd){ let sp=0,nt=0; for(const d in dd[x]) if(d>=a&&d<=b){ sp+=dd[x][d][0]; nt+=dd[x][d][1]; } if(sp>=PP_MIN){ r.in=true; if(nt/sp>=PP.cut) r.ok=true; } } return r; }
 function ppAutoView(m,P,A,go,mkctx,cxOf,단계){
-  const ctx=mkctx({}), so=ppSoLabel()||"전체 소구";
-  const U=ppUrgent(단계,cxOf,ctx);
-  const top=el("div",{class:"pp-al"},el("p",{class:"pp-ct"},"요즘 꼭 해볼 것 — "+so));
-  if(!U.length&&!A.L.length) top.append(el("p",{class:"pp-sub"},"이 기간엔 급히 테스트할 값이 없습니다."));
-  U.slice(0,5).forEach(u=>top.append(el("div",{class:"pp-it dim0"},el("div",{class:"pp-n"},u.st+" › "+u.t),
-    el("div",{class:"pp-m"},el("span",{class:"pp-lab pp-r"},"빨리 테스트"),el("span",{class:"pp-nw"},"전체 "+u.all+" · 이 소구에선 "+u.sel+"편 씀")))));
-  A.L.filter(r=>r.k<=3&&r.l!=="금지").slice(0,4).forEach(r=>top.append(ppAlertRow(r,go)));
-  m.append(top);
-  const 단=(제목,설명,mode,only)=>{
-    const R=ppAutoBrief(mode,P,ctx,mkctx,cxOf,단계,only);
-    const box=el("div",{class:"pp-bk"},el("h3",{},제목),el("p",{class:"pp-sub"},설명));
-    R.rows.forEach(r=>box.append(el("div",{class:"pp-sl"},el("span",{class:"k"},r.slot),el("span",{},r.txt+" ",el("span",{class:"pp-lab "+r.key},r.l)))));
-    const cp=el("button",{class:"pp-cp",onclick:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(R.text); }catch(e){} cp.textContent="복사됨"; setTimeout(()=>{cp.textContent="AI에게 줄 지시문 복사";},1400); }},"AI에게 줄 지시문 복사");
-    box.append(el("div",{style:"margin-top:10px"},cp),el("details",{},el("summary",{class:"pp-sub"},"지시문 보기"),el("pre",{class:"pp-q"},R.text)));
-    m.append(box); };
-  단("A안 — 잘되는 값으로","자리마다 지금 기준 가장 잘되는 값과 그 값의 가장 잘된 문장을 담았습니다.","best");
-  const t0=U.length?U[0].st:null;
-  if(t0) 단("B안 — 「"+t0+"」만 빨리 테스트로","A안에서 「"+t0+"」 자리만 빨리 테스트 값으로 바꿨습니다. 나머지는 A안과 같습니다.","test",t0);
-  else m.append(el("p",{class:"pp-sub"},"B안은 빨리 테스트 값이 있을 때 나옵니다."));
+  /* 바로 쓰기 — 사람이 아무것도 고르지 않는다. 데이터로 잘될 소구를 정하고, 그 소구의 가장 잘되는 조합과 얼른 테스트할 조합을 지시문으로 만들어 둔다. 소구를 직접 고르고 싶으면 「소구」 탭 */
+  const redraw=()=>viewPropose(), base0=mkctx({main:"전체",sub:"전체"}), base=base0.n?base0.w/base0.n:0;
+  const cand={}; D.prop.메인.forEach((s,i)=>{ if(s&&!ppP(i)) cand[s]=1; });
+  const lst=Object.keys(cand).map(s=>[s,mkctx({main:s,sub:"전체"})]).filter(x=>x[1].n>=3&&x[1].w>=2).map(x=>[x[0],x[1],(x[1].w+base*5)/(x[1].n+5)]).sort((a,b)=>b[2]-a[2]||b[1].w-a[1].w);
+  m.append(el("p",{class:"pp-sub"},"고르지 않아도 됩니다. 이 기간 데이터로 잘될 만한 소구를 순서대로 정해 두었고, 각 소구마다 ① 가장 잘되는 조합 ② 얼른 테스트해 볼 조합 지시문이 만들어져 있습니다. 복사해서 AI에 넣으세요. (소구 순서는 성공률을 평균 쪽으로 보정해 정했습니다 — 편수가 적은 소구가 우연히 위로 오는 걸 막으려고. 성공이 2편 미만인 소구는 뺐습니다)"));
+  if(!lst.length) m.append(el("p",{class:"pp-sub"},"이 기간엔 3편 이상 판정되고 성공이 있는 소구가 없습니다."));
+  lst.forEach(([s],k)=>ppSoguCard(m,P,mkctx,단계,s,"전체",k===0,(k+1)+"순위"));
+  m.append(ppMyBox(redraw), ppLegend());
 }
+/* 소재 형식(원고 이름 끝 _T·_AN·_AI) — 필터가 아니라 어떤 형식이 잘되는지만 본다. 형식은 D.drafts의 nm 끝에서 읽는다 */
+function ppFormatOf(i){ const t=D.prop.원고[i]; const d=(D.drafts||[]).find(x=>x.t===t); const m=d&&/_([A-Za-z]+)$/.exec(d.nm||""); return m?m[1]:"표시 없음"; }
+function ppFormatView(m,P,mkctx){
+  const ids=[...mkctx({main:"전체",sub:"전체"}).ids], G={};
+  ids.forEach(i=>{ const f=ppFormatOf(i), g=G[f]=G[f]||{n:0,w:0,nE:0,wE:0,mc:{},ok:[],no:[]};
+    const s=ppStat(i,P.a,P.b); if(s.in){ g.n++; if(s.ok){ g.w++; g.ok.push(D.prop.원고[i]); s.mk.forEach(x=>{ g.mc[x]=(g.mc[x]||0)+1; }); } else g.no.push(D.prop.원고[i]); }
+    if(P.pa){ const s2=ppStat(i,P.pa,P.pb); if(s2.in){ g.nE++; if(s2.ok) g.wE++; } } });
+  const T=Object.values(G).reduce((a,g)=>[a[0]+g.n,a[1]+g.w,a[2]+g.nE,a[3]+g.wE],[0,0,0,0]);
+  const pc=(w,n)=>n?Math.round(w/n*100)+"%":"-";
+  const box=el("div",{class:"pp-bk"},el("h3",{},"소재 형식별 성적"),
+    el("p",{class:"pp-sub"},"원고 이름 끝의 형식(T·AN·AI)별로, 이 기간 지출 10만 원 이상 판정된 원고 중 몇 편이 성공했는지입니다. 전체 "+T[1]+"/"+T[0]+"편("+pc(T[1],T[0])+"). 필터가 아니라 보기만 합니다. 편수가 적으면 우연일 수 있습니다."));
+  Object.entries(G).sort((a,b)=>b[1].n-a[1].n).forEach(([f,g])=>{
+    const ci=g.n?ppCI({w:g.w,n:g.n}):"";
+    box.append(el("div",{class:"pp-sl"},el("span",{class:"k"},f),el("span",{},
+      el("b",{},g.w+"/"+g.n+"편 성공 ("+pc(g.w,g.n)+")"),(ci?" · "+ci:"")+(P.pa?" · 이전 기간 "+g.wE+"/"+g.nE+"편 ("+pc(g.wE,g.nE)+")":""),
+      el("div",{class:"pp-sub"},"성공 매체 — "+(PPM.filter(x=>g.mc[x]).map(x=>PPMN[x]+" "+g.mc[x]).join(" · ")||"없음")),
+      el("div",{class:"pp-sub"},"성공한 원고: "+(g.ok.join(", ")||"없음")),
+      el("div",{class:"pp-sub"},"성공 못한 원고: "+(g.no.join(", ")||"없음"))))); });
+  m.append(box); }
 function viewPropose(){
-  const m=$("#main"); m.innerHTML=""; const O=D.prop, 단계=O.단계, 탭들=["바로 쓰기","P 소재","드라마형","궁합",...단계.map(s=>s.이름)];
+  PP_VIEW=null;
+  const m=$("#main"); m.innerHTML=""; const O=D.prop, SO=["후킹","문제제기","메인 근거","해결 상황","CTA","페르소나"], 단계=O.단계.filter(s=>s.이름!=="구조"&&s.이름!=="근거"&&s.이름!=="제품 소개").slice().sort((a,b)=>(SO.indexOf(a.이름)+1||99)-(SO.indexOf(b.이름)+1||99)), 탭들=["바로 쓰기","소구","소재 형식",...단계.map(s=>s.이름)];
   PP.selE=PP.selE||{main:[],sub:[]}; PP.none=PP.none||{};
   if(!탭들.includes(PP.st)){ PP.st="바로 쓰기"; PP.sel=[]; }
   ["main","sub"].forEach(k=>{ if(!PP[k]) PP[k]="전체"; });
@@ -6744,16 +6912,26 @@ function viewPropose(){
   const 메인들=cnt(O.메인), 서브들=cnt(O.서브);
   const reset=()=>{ PP.sel=[]; PP.selE={main:[],sub:[]}; };
   const go=(x,s)=>{ PP.main=x||"전체"; PP.sub=s||"전체"; PP.st=단계[0].이름; reset(); viewPropose(); };
-  const mkctx=ov=>{ const f=Object.assign({main:PP.main,sub:PP.sub},ov), all=f.main==="전체"&&f.sub==="전체", ids=new Set();
-    O.원고.forEach((_,i)=>{ if(ppP(i)) return; if(f.main!=="전체"&&O.메인[i]!==f.main) return; const sb=O.서브[i]||[];
+  /* 구조·페르소나 — 트리 첫 층의 값(해결 선행·근거 선행 / 페르소나 값)을 고르면 나머지 단계가 그 원고들만으로 다시 계산된다 */
+  const top1=nm=>{ const s=단계.find(x=>x.이름===nm); return s?s.트리.k||[]:[]; };
+  const 구들=top1("구조"), 페들=top1("페르소나"), 화들=(()=>{ const c={}; 페들.forEach(x=>(x.k||[]).forEach(y=>{ c[y.n]=(c[y.n]||0)+y.ts.length; })); return Object.keys(c).sort((a,b)=>c[b]-c[a]); })();
+  const inTop=(nm,v,i)=>{ if(v==="전체") return true; const n=top1(nm).find(x=>x.n===v); return !!(n&&n.ts.includes(i)); };
+  const inHw=(v,i)=>v==="전체"||페들.some(x=>(x.k||[]).some(y=>y.n===v&&y.ts.includes(i)));
+  PP.gu="전체"; if(!PP.pe) PP.pe="전체"; if(!PP.hw) PP.hw="전체";
+  const mkctx=ov=>{ const f=Object.assign({main:PP.main,sub:PP.sub,gu:PP.gu,pe:PP.pe,hw:PP.hw},ov), all=f.main==="전체"&&f.sub==="전체"&&f.gu==="전체"&&f.pe==="전체"&&f.hw==="전체", ids=new Set();
+    O.원고.forEach((_,i)=>{ if(ppP(i)) return; if(f.main!=="전체"&&O.메인[i]!==f.main) return; if(!inTop("구조",f.gu,i)||!inTop("페르소나",f.pe,i)||!inHw(f.hw,i)) return; const sb=O.서브[i]||[];
       if(f.sub===PP_SOLO){ if(sb.length) return; } else if(f.sub!=="전체"&&!sb.includes(f.sub)) return; ids.add(i); });
     let n=0,w=0,nE=0,wE=0;
     ids.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(s.in){n++; if(s.ok)w++;}
       if(P.pa){ const s2=ppStat(i,P.pa,P.pb); if(s2.in){nE++; if(s2.ok)wE++;} } });
-    return {P,ids,all,memo:new Map(),jm:new Map(),n,w,base:n?w/n:0,baseE:nE?wE/nE:0}; };
+    const lbs=[]; if(f.main!=="전체") lbs.push(ppLabel(f.main,f.sub)); else if(f.sub!=="전체") lbs.push(f.sub===PP_SOLO?"서브 없음":f.sub); if(f.gu!=="전체") lbs.push(f.gu); if(f.pe!=="전체") lbs.push(f.pe); if(f.hw!=="전체") lbs.push(f.hw);
+    return {P,ids,all,lb:lbs.join(" · ")||"전체 원고",memo:new Map(),jm:new Map(),n,w,base:n?w/n:0,baseE:nE?wE/nE:0}; };
   const ctx=mkctx({}), ctxAll=mkctx({main:"전체",sub:"전체"});
+  window.PP_SOGU=(mm,x,sb)=>ppSoguCard(mm,P,mkctx,단계,x,sb,true,"고른 소구");
   if(!ctx.all) ctxAll.sel=ctx;
-  const cxOf=n=>(n==="CTA"||n==="후킹")?ctxAll:ctx;
+  const ctxNoGu=mkctx({gu:"전체"}), ctxNoPe=mkctx({pe:"전체",hw:"전체"});
+  const cxOf=n=>n==="구조"?ctxNoGu:n==="페르소나"?ctxNoPe:(n==="CTA"||n==="후킹")?ctxAll:ctx;
+  const cxNar=(n,slot)=>ppNarrow(cxOf(n),slot||n);
   m.append(el("p",{class:"eyebrow"},"트렌드와 가설"),el("h2",{},"원고 제안"));
   const sel1=el("select",{onchange:e=>{ PP.w=+e.target.value; viewPropose(); }},...[[1,"최근 1달"],[2,"최근 2달"],[3,"최근 3달"],[0,"전체"]].map(([v,t])=>el("option",{value:v,...(PP.w===v?{selected:""}:{})},t)));
   const inp=el("input",{type:"number",value:Math.round(PP.cut*100),step:"5",min:"1",style:"width:64px",
@@ -6761,9 +6939,9 @@ function viewPropose(){
   m.append(el("div",{class:"pp-top"},
     el("span",{class:"pp-big",title:"성공 = 메타·틱톡·구글 중 한 곳이라도 그 기간 지출 10만 원 이상, ROAS가 성공선 이상. P소재·드라마형은 뺀 숫자"},"원고 "+ctxAll.n+"편 중 "+ctxAll.w+"편 성공 ("+(ctxAll.n?Math.round(ctxAll.w/ctxAll.n*100):0)+"%)"),
     el("span",{class:"pp-sub"},"기간 ",sel1),el("span",{class:"pp-sub"},"성공선 ROAS ",inp,"%"),
-    el("span",{class:"pp-sub"},P.a.slice(5)+" ~ "+P.b.slice(5)),el("span",{class:"pp-sub"},"초록 칸 = 최근 8주(왼쪽이 오래된 주). 그 주 ROAS가 높을수록 진합니다")));
+    el("span",{class:"pp-sub"},P.a.slice(5)+" ~ "+P.b.slice(5))));
   const mkTabs=()=>{ const tabs=el("div",{class:"pp-st"});
-    탭들.forEach(t=>tabs.append(el("a",{class:t===PP.st?"on":"",onclick:()=>{ PP.st=t; PP.sel=[]; viewPropose(); }},t,((t==="CTA"||t==="후킹")&&!ctx.all)?el("span",{class:"pp-sub",title:"후킹 기법과 CTA는 소구와 상관없이 전체 원고로 판정하고, 고른 소구에서의 성적은 따로 적습니다"}," 전체 기준"):null)));
+    탭들.forEach(t=>tabs.append(el("a",{class:t===PP.st?"on":"",onclick:()=>{ PP.st=t; PP.sel=[]; viewPropose(); }},ppLbl(t),((t==="CTA"||t==="후킹")&&!ctx.all)?el("span",{class:"pp-sub",title:"후킹 기법과 CTA는 소구와 상관없이 전체 원고로 판정하고, 고른 소구에서의 성적은 따로 적습니다"}," 전체 기준"):null)));
     return tabs; };
   if(PP.st==="P 소재"||PP.st==="드라마형"){ m.append(mkTabs()); ppOutView(m,P,PP.st); return; }
   const soRow=(라벨,키,목록,extra)=>{ const r=el("div",{class:"pp-so"},el("span",{class:"pp-sl2"},라벨));
@@ -6771,34 +6949,84 @@ function viewPropose(){
       r.append(el("a",{class:"pp-sot"+(PP[키]===v?" on":"")+(c.n?"":" dim"),onclick:()=>{ PP[키]=v; reset(); viewPropose(); }},el("b",{},v),el("span",{},c.w+"/"+c.n))); });
     m.append(r); };
   soRow("메인","main",메인들); soRow("서브","sub",서브들,[PP_SOLO]);
+  soRow("성별","pe",페들.map(x=>x.n)); soRow("화자","hw",화들);
   const A=ppAlerts(P);
-  if(PP.st!=="궁합"&&PP.st!=="바로 쓰기"&&A.L.length){ const al=el("div",{class:"pp-al"},el("p",{class:"pp-ct"},"요즘 눈에 띄는 것"));
+  if(PP.st!=="소구"&&PP.st!=="바로 쓰기"&&A.L.length){ const al=el("div",{class:"pp-al"},el("p",{class:"pp-ct"},"요즘 눈에 띄는 것"));
     A.L.slice(0,4).forEach(r=>al.append(ppAlertRow(r,go))); m.append(al); }
   m.append(mkTabs());
-  if(PP.st==="궁합"){ ppPairView(m,P,A,go); return; }
+  if(PP.st==="소구"){ ppPairView(m,P,A,go); return; }
+  if(PP.st==="소재 형식"){ ppFormatView(m,P,mkctx); return; }
   if(PP.st==="바로 쓰기"){ ppAutoView(m,P,A,go,mkctx,cxOf,단계); return; }
   const root=단계.find(s=>s.이름===PP.st).트리;
+  { const rows=[]; ppSlots().forEach(slot=>{ const seen={}; Object.values(PP.pick).filter(p=>p.st===slot).forEach(p=>{ if(seen[p.p]) return; seen[p.p]=1;
+        const ts=ppNodeTs(p.p); if(!ts) return; const bs=slot==="근거(서브)"?mkctx({main:"전체"}):mkctx({sub:"전체"}), st=(c)=>{ let n=0,w=0; ts.forEach(i=>{ if(!c.ids.has(i)) return; const q=ppStat(i,P.a,P.b); if(q.in){ n++; if(q.ok) w++; } }); return [w,n]; };
+        const a=st(bs), r=ppNarrow(bs,slot), b=r.nar?st(r):null, f=x=>x[1]?x[0]+"/"+x[1]+"편 "+Math.round(x[0]/x[1]*100)+"%":"기록 없음";
+        rows.push(el("div",{class:"pp-sl"},el("span",{class:"k"},slot),el("span",{},el("b",{},p.p.split(">").slice(1).join(" › "))," — 이 소구 전체에서 "+f(a)+" (소구 평균 "+Math.round((bs.base||0)*100)+"%)"+(b?" · 다른 담은 값과 함께 쓴 원고 "+f(b):"")))); }); });
+    if(rows.length) m.append(el("div",{class:"pp-bk"},el("p",{class:"pp-ct"},"고른 길 — 담은 값마다 자체 성적"),...rows)); }
+  { const hasPick=Object.keys(PP.pick).length>0, probe=cxNar(PP.st==="근거"?"근거":PP.st,PP.st==="근거"?"근거(메인)":PP.st);
+    if(probe.nar) m.append(el("div",{class:"pp-al"},el("span",{class:"pp-sub"},"앞 칸에서 담은 「"+probe.nar+"」를 쓴 원고 "+probe.n+"편 안에서 계산했습니다(성공 "+probe.w+"편). "),el("a",{class:"pp-lk",onclick:()=>{ PP.nar=false; viewPropose(); }},"좁히지 않고 보기")));
+    else if(probe.fell) m.append(el("div",{class:"pp-al"},el("span",{class:"pp-sub"},"앞 칸에서 담은 「"+probe.fell+"」를 쓴 원고가 "+probe.fellN+"편뿐이라 좁히지 않고 보여 줍니다. ")));
+    else if(PP.nar===false&&hasPick) m.append(el("div",{class:"pp-al"},el("span",{class:"pp-sub"},"좁히지 않고 보는 중입니다. "),el("a",{class:"pp-lk",onclick:()=>{ PP.nar=true; viewPropose(); }},"앞 칸에서 담은 값으로 좁혀 보기"))); }
   const evPanel=(slot,cx,key,label)=>{ const none=!!PP.none[slot], w=el("div",{class:"pp-evp"});
     w.append(el("div",{class:"pp-evh"},el("b",{},slot+(label&&label!=="전체"?" — "+label:"")),
       el("a",{class:"pp-lk",onclick:()=>{ PP.none[slot]=!none; if(!none) Object.keys(PP.pick).forEach(k=>{ if(PP.pick[k].st===slot) delete PP.pick[k]; }); viewPropose(); }},none?"근거 쓰기":"근거 없이")));
     if(none) w.append(el("p",{class:"pp-sub"},"이 자리는 근거 없이 씁니다."));
     else w.append(ppCols(root,cx,PP.selE[key],v=>{ PP.selE[key]=v; viewPropose(); },"근거 전체",slot));
     m.append(w); };
-  if(PP.st==="근거"){ evPanel("근거(메인)",mkctx({sub:"전체"}),"main",PP.main); if(PP.sub!=="전체"&&PP.sub!==PP_SOLO) evPanel("근거(서브)",mkctx({main:"전체"}),"sub",PP.sub); }
-  else m.append(ppCols(root,cxOf(PP.st),PP.sel,v=>{ PP.sel=v; viewPropose(); },PP.st+" 전체",PP.st));
-  const bans=[]; 단계.forEach(s=>{ const cc=cxOf(s.이름), walk=(nd,names)=>{ const j=ppJudge(nd,cc); if(j.l==="금지"&&j.e.n>=3){ bans.push(s.이름+" › "+names.join(" › ")); return; } (nd.k||[]).forEach(c=>walk(c,names.concat(c.n))); }; (s.트리.k||[]).forEach(c=>walk(c,[c.n])); });
+  if(PP.st==="근거"){ evPanel("근거(메인)",ppNarrow(mkctx({sub:"전체"}),"근거(메인)"),"main",PP.main); if(PP.sub!=="전체"&&PP.sub!==PP_SOLO) evPanel("근거(서브)",ppNarrow(mkctx({main:"전체"}),"근거(서브)"),"sub",PP.sub); }
+  else m.append(ppCols(root,cxNar(PP.st),PP.sel,v=>{ PP.sel=v; viewPropose(); },PP.st+" 전체",PP.st));
+  const bans=ppBans(단계,cxOf);
   const bk=el("div",{class:"pp-bk"},el("h3",{},"원고 뼈대"));
   ppSlots().forEach(slot=>{ const it=Object.entries(PP.pick).filter(([,p])=>p.st===slot);
-    bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},slot),
-      el("span",{},...(PP.none[slot]?[el("span",{},"근거 없이 씁니다")]:it.length?it.flatMap(([id,p])=>[el("div",{},el("b",{},p.v)," — 「"+p.t.replace(/\n/g," / ")+"」 ",el("a",{class:"pp-lk",onclick:()=>{ delete PP.pick[id]; viewPropose(); }},"빼기"))]):[el("span",{class:"dim"},"아직 안 담음")])))); });
-  bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"쓰지 말 것"),el("span",{class:"pp-r"},bans.length?bans.slice(0,14).join(" / "):"없음")));
-  const cp=el("button",{class:"pp-cp",onclick:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(ppBrief(P,ctx,bans)); }catch(e){} cp.textContent="복사됨"; setTimeout(()=>{cp.textContent="AI에게 줄 지시문 복사";},1400); }},"AI에게 줄 지시문 복사");
-  if((D.prop.배운것||[]).length) bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"배운 것"),el("span",{class:"pp-sub"},(D.prop.배운것||[]).map(x=>x.replace(/\(상관\).*$/,"(상관)")).join(" / ").slice(0,0)+"지시문에 "+D.prop.배운것.length+"줄 같이 들어갑니다")));
+    if(slot==="소구"){ bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},slot),el("span",{},PP.main==="전체"?el("span",{class:"dim"},"위 메인·서브 줄에서 고르세요"):el("b",{},ppLabel(PP.main,PP.sub))))); return; }
+    bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},ppLbl(slot)),
+      el("span",{},...(PP.none[slot]?[el("span",{},"근거 없이 씁니다")]:it.length?it.flatMap(([id,p])=>[el("div",{},el("b",{},p.p.split(">").slice(1).join(" › ")),p.t?" — 「"+p.t.replace(/\n/g," / ")+"」 ":" ",el("a",{class:"pp-lk",onclick:()=>{ delete PP.pick[id]; viewPropose(); }},"빼기"))]):[el("span",{class:"dim"},PP_OPT.includes(slot)?"쓰지 않음 (안 담으면 이 자리가 없습니다)":"아직 안 담음")])))); });
+  bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"쓰지 말 것"),el("span",{class:"pp-r"},bans.length?bans.slice(0,14).join(" / "):"없음"),el("span",{class:"pp-sub"}," — 평균보다 낮고 3편 이상 쓴 값입니다. 편수가 적으면 우연일 수 있습니다")));
+  const cp=el("button",{class:"pp-cp",onclick:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(ppBrief(P,ctx,bans)).catch(()=>{}); }catch(e){} cp.textContent="복사됨"; setTimeout(()=>{cp.textContent="AI에게 줄 지시문 복사";},1400); }},"AI에게 줄 지시문 복사");
+  if((D.prop.배운것||[]).length) bk.append(el("div",{class:"pp-sl"},el("span",{class:"k"},"배운 것"),el("span",{class:"pp-sub"},(D.prop.배운것||[]).map(x=>x.replace(/\(상관\).*$/,"(상관)")).join(" / ").slice(0,0)+(PP.learn?"지시문에 "+D.prop.배운것.length+"줄 같이 들어갑니다":"옛 코딩에서 얻은 고정 조언이라 지시문에는 넣지 않습니다"))));
   bk.append(el("div",{style:"margin-top:10px"},cp));
   m.append(bk);
 }
 
-const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:()=>((D.prop&&D.prop.단계)?viewPropose():viewPick()),promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
+/* ── 드라마 — 상황극 원고만 따로, 원고 제안과 같은 방식(기간·성공선·성공 편수·성공 매체)으로 분석 ── */
+let PP_VIEW=null;
+function ppRedraw(){ (PP_VIEW||viewPropose)(); }
+function viewDrama(){
+  PP_VIEW=viewDrama;
+  const m=$("#main"); m.innerHTML=""; const O=D.prop, 단계=O.드라마단계||[];
+  m.append(el("p",{class:"eyebrow"},"트렌드와 가설"),el("h2",{},"드라마"));
+  if(!단계.length){ m.append(el("p",{class:"dim"},"드라마 코딩이 없습니다.")); return; }
+  if(!단계.some(s=>s.이름===PP.dst)){ PP.dst=단계[0].이름; PP.dsel=[]; }
+  const P=ppPeriod(), ids=new Set(단계[0].트리.ts); let n=0,w=0,nE=0,wE=0;
+  ids.forEach(i=>{ const s=ppStat(i,P.a,P.b); if(s.in){ n++; if(s.ok) w++; } if(P.pa){ const s2=ppStat(i,P.pa,P.pb); if(s2.in){ nE++; if(s2.ok) wE++; } } });
+  const ctx={P,ids,all:true,lb:"드라마 전체",memo:new Map(),jm:new Map(),n,w,base:n?w/n:0,baseE:nE?wE/nE:0};
+  const sel1=el("select",{onchange:e=>{ PP.w=+e.target.value; viewDrama(); }},...[[1,"최근 1달"],[2,"최근 2달"],[3,"최근 3달"],[0,"전체"]].map(([v,t])=>el("option",{value:v,...(PP.w===v?{selected:""}:{})},t)));
+  const inp=el("input",{type:"number",value:Math.round(PP.cut*100),step:"5",min:"1",style:"width:64px",onchange:e=>{ const v=parseFloat(e.target.value); if(v>0) PP.cut=v/100; viewDrama(); }});
+  m.append(el("div",{class:"pp-top"},el("span",{class:"pp-big"},"드라마 "+ids.size+"편 중 판정 "+n+"편, "+w+"편 성공 ("+(n?Math.round(w/n*100):0)+"%)"),
+    el("span",{class:"pp-sub"},"기간 ",sel1),el("span",{class:"pp-sub"},"성공선 ROAS ",inp,"%"),el("span",{class:"pp-sub"},P.a.slice(5)+" ~ "+P.b.slice(5))));
+  m.append(el("p",{class:"pp-sub"},"상황극(드라마) 원고만 따로 봅니다. 성공은 원고 제안과 같습니다 — 고른 기간 안에서 메타·틱톡·구글 중 한 곳이라도 지출 10만 원 이상, ROAS가 성공선 이상. 편수가 적어 3편 미만은 「참고만」입니다. 값은 상관이지 인과가 아니고, AI가 읽은 코딩이라 원고를 열어 확인하세요."));
+  const tabs=el("div",{class:"pp-st"}); 단계.forEach(s=>tabs.append(el("a",{class:s.이름===PP.dst?"on":"",onclick:()=>{ PP.dst=s.이름; PP.dsel=[]; viewDrama(); }},s.이름))); m.append(tabs);
+  const root=단계.find(s=>s.이름===PP.dst).트리, path=ppResolve(root,ctx,PP.dsel), cols=el("div",{class:"pp-cols"});
+  for(let d=0;d<path.length;d++){
+    const parent=d===0?root:path[d-1], list=ppSorted(parent.k||[],ctx), col=el("div",{class:"pp-col"},ppInfo(parent,ctx,d===0?PP.dst+" 전체":parent.n));
+    list.forEach(([c])=>col.append(ppItem(c,ctx,c===path[d],()=>{ PP.dsel=path.slice(0,d).map(x=>x.n).concat(c.n); viewDrama(); })));
+    cols.append(col); }
+  const last=path[path.length-1];
+  if(last){ const wide=el("div",{class:"pp-col wide"},ppInfo(last,ctx,last.n+" — 이 값을 쓴 드라마",true));
+    last.ts.filter(i=>ids.has(i)).sort((a,b)=>ppRoas(b,P)-ppRoas(a,P)).forEach(i=>{
+      const row=ppScriptRow(i,P,[],"드라마",""); (last.s||[]).filter(x=>x[1]===i).slice(0,3).forEach(x=>row.append(el("p",{class:"pp-q"},"「"+x[0].replace(/\n/g," / ")+"」"+(x[3]?" · "+x[3]:""))));
+      wide.append(row); });
+    cols.append(wide); }
+  m.append(cols);
+}
+(function ppInstallDrama(){ let k=0; const iv=setInterval(()=>{ k++; if(k>80){ clearInterval(iv); return; }
+  try{ if(typeof VIEWS==="undefined"||typeof D==="undefined"||!D||!D.prop||!D.prop.드라마단계) return; }catch(e){ return; }
+  clearInterval(iv); if(VIEWS.drama) return; VIEWS.drama=viewDrama;
+  const nav=document.querySelector('nav button[data-v="promo"]'); if(!nav||document.querySelector('nav button[data-v="drama"]')) return;
+  const b=document.createElement("button"); b.dataset.v="drama"; b.textContent="드라마"; b.addEventListener("click",()=>go("drama")); nav.after(b); },250); })();
+
+function viewPickRoute(){ return (D.prop&&D.prop.단계)?viewPropose():viewPick(); }
+const VIEWS={tree:viewTree,bank:viewBank,build:viewBuild,pick:viewPickRoute,promo:viewPromo,write:viewWrite,home:viewHome,full:viewFull,code:viewCode,draft:viewDraft,
   drafts:viewDrafts,perf:viewPerf,mon:viewMon,place:viewPlace};
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 function boot(data){
