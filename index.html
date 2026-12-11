@@ -1022,7 +1022,7 @@ document.addEventListener("click",e=>{
   const tb=th.closest("table"), hr=th.parentNode, i=[].indexOf.call(hr.children,th);
   const 수=t=>{ t=String(t||"").replace(/,/g,"").trim(); const m=t.match(/-?[0-9]+(?:\.[0-9]+)?/); if(!m||t==="—"||t.replace(/[0-9.\-★\s억만일원편명개배%]/g,"")) return null; let v=parseFloat(m[0]); if(/억/.test(t)) v*=1e8; else if(/만/.test(t)) v*=1e4; return v; };
   const rows=[].filter.call(tb.querySelectorAll("tr"),r=>r!==hr&&!r.closest("thead")&&r.closest("table")===tb);
-  const grp=tb.tBodies.length>1&&rows.some(r=>[].some.call(r.children,c=>c.rowSpan>1));
+  const grp=tb.tBodies.length>1;   /* 소재마다 tbody가 따로면(매체를 하나만 골라 줄이 하나뿐일 때도) tbody째 움직인다 — 안 그러면 제 tbody 안에서만 돌아 정렬이 안 먹는다 */
   const 칸=(r,first)=>{ const sp=[].map.call(first.children,(c,k)=>c.rowSpan>1?k:-1).filter(k=>k>=0); if(r===first) return r.children[i]; if(sp.includes(i)) return first.children[i]; let n=0; for(let k=0;k<i;k++) if(!sp.includes(k)) n++; return r.children[n]; };
   const 단위=grp?[].slice.call(tb.tBodies).map(g=>({el:g,rs:[].slice.call(g.rows)})):rows.map(r=>({el:r,rs:[r]}));
   단위.forEach(u=>{ const t=u.rs.map(r=>(칸(r,u.rs[0])||{}).textContent||""), n=t.map(수).filter(x=>x!==null); u.n=n.length?Math.max(...n):null; u.t=t[0]; });
