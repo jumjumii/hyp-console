@@ -4502,7 +4502,7 @@ function pk기간판(부터,까지){
   if(!소.length||!소.some(x=>x.dl)) return null;
   const a=일수(부터), b=일수(까지);
   return 소.map(x=>{let sp=0,nt=0;(x.dl||[]).forEach(e=>{if(e[0]>=a&&e[0]<=b){sp+=e[1];nt+=e[2];}});
-    return {in:sp>=P.min, s:sp>0&&nt/sp>=P.cut?1:0, sp, nt};});
+    return {in:sp>=P.min, s:((sp>0&&nt/sp>=((P.from2&&x.d&&x.d>=P.from2)?P.cut2:P.cut))||(P.or14&&x.s===1))?1:0, sp, nt};});
 }
 function pkCut(달){
   const [_a, 끝] = pk날범위(); if(!끝) return "";
@@ -5103,12 +5103,15 @@ function viewPick(){
   m.append(el("p",{class:"eyebrow"}, 프모?"프로모션":"트렌드와 가설"),
            el("h2",{}, 프모?"프로모션 소재":"원고 제안"));
   if(!S.length){ m.append(el("p",{class:"lede"},"아직 제안을 못 냅니다.")); return; }
+  /* 맨 위 숫자도 아래 표와 같은 기준(기간 재판정)으로 — 베이스튠만 (2026-12-11) */
+  const RC0=(T.pool&&T.pool.or14&&T.pool.줄)?pkRecount(window.PKW):null;
+  const bE=RC0?RC0.baseE:T.baseE, bL=RC0?RC0.baseL:T.baseL, nE=RC0?RC0.nE:T.nE, nL=RC0?RC0.nL:T.nL;
   m.append(el("p",{class:"lede"},
     "쓰는 차례대로 — 영상 형식 → 구조 → 후킹 → 소구 → 근거 → CTA. "+
-    "이전 "+T.early[0]+"~"+T.early[T.early.length-1]+" "+T.nE+"편("+pc(T.baseE)+") → "+
-    "최근 "+T.late[0]+"~"+T.late[T.late.length-1]+" "+T.nL+"편("+pc(T.baseL)+")으로 갈라 잰 것입니다."));
+    "이전 "+(RC0?"":T.early[0]+"~"+T.early[T.early.length-1]+" ")+nE+"편("+pc(bE)+") → "+
+    "최근 "+(RC0?"":T.late[0]+"~"+T.late[T.late.length-1]+" ")+nL+"편("+pc(bL)+")으로 갈라 잰 것입니다."));
   m.append(el("div",{class:"note wa"},el("b",{},"전기간 성적은 안 봅니다. "),
-    "계정 성공률이 "+pc(T.baseE)+"에서 "+pc(T.baseL)+"로 내려앉았습니다. "+
+    "계정 성공률이 "+pc(bE)+"에서 "+pc(bL)+"로 "+(bL<bE?"내려앉았":"올랐")+"습니다. "+
     "「요즘 된다」는 최근 5편 이상·성공 2편 이상이면서 평균 이상인 것, "+
     "「다시 해볼 것」은 예전에 기저보다 10%p 넘게 잘됐는데 최근 "+T.win+"달 동안 한 편도 안 쓴 것, "+
     "테스트는 추천까진 못 가도 볼 만한 것입니다 — 「새로 나옴」(이전엔 안 쓰다 성공이 나온 것), 「나아지는 중」(이전 기록보다 오른 것), 「근거 약함」(평균 이상이나 편수·성공이 적은 것)."));
@@ -5120,8 +5123,8 @@ function viewPick(){
   m.append(pkWinBar(viewPick));
   {const PP=PKT().pool||{}; if((PP.소재||[]).some(x=>x.dl)&&(window.PKW||window.PKD))
     m.append(el("p",{class:"dim sm2",style:"margin:2px 0 6px"},
-      `고른 기간에 광고비가 ${man(PP.min)} 이상 쓰인 원고만 넣고, 그 기간 지출·매출로 다시 판정합니다(직접 ROAS ${PP.cut.toFixed(2)} 이상이면 성공). `+
-      `오래 도는 원고도 그 기간 성적만 봅니다. 「이전」은 같은 길이의 바로 앞 기간입니다. 위쪽 판정·성공률은 옛 기준 그대로입니다.`));}
+      `고른 기간에 광고비가 ${man(PP.min)} 이상 쓰인 원고만 넣고, 그 기간 지출·매출로 다시 판정합니다(직접 ROAS ${PP.cut.toFixed(2)} 이상이면 성공${PP.or14?`, ${PP.from2} 이후 라이브한 원고는 ${PP.cut2.toFixed(2)} 이상. 라이브 후 14일 기준을 넘긴 원고도 성공`:""}). `+
+      `${PP.or14?"":"오래 도는 원고도 그 기간 성적만 봅니다. "} 「이전」은 같은 길이의 바로 앞 기간입니다.${PP.or14?"":" 위쪽 판정·성공률은 옛 기준 그대로입니다."}`));}
   m.append(pk찾기바(viewPick));
   const RC=(PKT().pool&&PKT().pool.줄)?pkRecount(window.PKW):null;
   if(RC) m.append(el("p",{class:"dim sm2"},
