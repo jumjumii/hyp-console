@@ -4340,6 +4340,7 @@ const PK_TABS = {
   "영상 요소": ["영상 요소", "화자 — 누가 말할까", "구조", "그 밖"],
 };
 const PK_NOTE = {
+  "바로 쓰기":"어떤 값을 쓸지 고르지 않아도, 이 기간 잘되는 값으로 지시문을 만들어 둡니다.",
   "후킹":"무엇으로 여는가. 3초를 여기서 잃습니다.",
   "본문":"무엇으로 설득하는가. 소구를 고르고, 그 소구를 무엇으로 받칠지 고릅니다.",
   "CTA":"무엇으로 닫는가.",
@@ -5093,10 +5094,56 @@ function viewPromo(){
   viewPick();
 }
 
+/* ★2026-12-11 바로 쓰기 — 사람이 고르지 않아도, 지금 고른 기간의 「요즘 된다」(없으면 「다시 해볼 것」)로 소구 순서와 칸마다 값을 정해
+   AI에 그대로 넣을 지시문을 만든다. 샐러그리스 원고 제안에 있던 것을 베이스튠에도 — 판정은 아래 탭들이 쓰는 pkRec·pkSort 그대로다. */
+function pkQuickBuild(S,RC){
+  const OK=["쓰세요","해보세요"];
+  const rowsOf=(이름)=>{ if(RC) return pkSort(RC.줄.filter(r=>r.칸===이름));
+    const k=S.find(x=>x.칸===이름); return k?pkSort((k.이제||[]).concat(k.다시||[])):[]; };
+  const best=(rs)=>{ const a=rs.filter(r=>pkRec(r)[0]==="쓰세요"); return (a.length?a:rs.filter(r=>pkRec(r)[0]==="해보세요"))[0]||null; };
+  const 소구칸=S.filter(x=>x.소구별)[0]; let 모두=[];
+  if(소구칸){ const 봄=new Set(); [].concat(소구칸.이제||[],소구칸.다시||[],소구칸.모두||[]).forEach(r=>{ if(!봄.has(r.v)){봄.add(r.v);모두.push(r);} }); }
+  if(RC){ const 표={}; RC.줄.filter(r=>r.칸==="본문 — 소구").forEach(r=>{표[r.ax+"｜"+r.v]=r;});
+    모두=모두.map(r=>{ const o=Object.assign({},r); ["메인","서브"].forEach(k=>{ const n=표["소구 · "+k+"｜"+r.v];
+      if(n) o[k]=Object.assign({},r[k],{nE:n.nE,wE:n.wE,nL:n.nL,wL:n.wL,d:n.d,어디:n.어디}); }); return o; }); }
+  const 소구들=pkSort(모두.map(r=>Object.assign({},r,r.메인)).filter(r=>OK.includes(pkRec(r)[0]))).slice(0,3).map(r=>{
+    const 다=(a)=>RC?(a||[]).map(RC.다시):(a||[]);
+    return {소구:r, 문제:best(pkSort(다(r.문제))), 방식:best(pkSort(다(r.방식))), 근거:best(pkSort(다(r.근거)))}; });
+  return {후킹:best(rowsOf("후킹 — 무엇으로 열까")), CTA:best(rowsOf("CTA — 어떻게 닫았나"))||best(rowsOf("CTA — 어떻게 닫을까")),
+          화자:best(rowsOf("화자 — 누가 말할까")), 구조:best(rowsOf("구조")), 영상:best(rowsOf("영상 요소")), 소구들};
+}
+function pkQuickText(B,so,근거기간){
+  const st=(r)=>r?(r.nL?"최근 "+r.wL+"/"+r.nL+"편 성공":"최근 안 씀")+(r.nE?" · 이전 "+r.wE+"/"+r.nE+"편":""):"";
+  const ex=(r)=>{ const a=((r&&r.원문)||[]).filter(x=>x.성).slice(0,2).map(x=>"        보기: “"+x.t+"”"); return a.length?"\n"+a.join("\n"):""; };
+  const L=(k,r)=>r?"  · "+k+": "+r.v+"  ("+st(r)+")"+ex(r):null;
+  const 줄=[L("후킹",B.후킹), "  · 메인 소구: "+so.소구.v+"  ("+st(so.소구)+")",
+    so.문제?"      문제: "+so.문제.v+"  ("+st(so.문제)+")":null, so.방식?"      방식: "+so.방식.v+"  ("+st(so.방식)+")":null,
+    so.근거?"      근거: "+so.근거.v+"  ("+st(so.근거)+")"+ex(so.근거):null, L("CTA",B.CTA), L("화자",B.화자), L("구조",B.구조), L("영상 요소",B.영상)].filter(Boolean);
+  return bd프롬프트("골전도 이어폰 「베이스튠」 ["+근거기간+" 기준 — 추천으로 판정된 값만 골랐다]\n"+줄.join("\n"));
+}
+function pkQuickView(m,S,RC){
+  const B=pkQuickBuild(S,RC);
+  const 기간=window.PKD?(window.PKD.부터+" ~ "+window.PKD.까지):(window.PKW?"최근 "+window.PKW+"달":"전체");
+  m.append(el("p",{class:"lede"},"고르지 않아도 됩니다. 이 기간 「요즘 된다」(없으면 「다시 해볼 것」)인 값만 모아 소구 순서대로 지시문을 만들었습니다 — 복사해서 AI에 넣으세요. "+
+    "값 옆 숫자는 그 값을 쓴 원고의 성공/편수이고, 판정은 아래 후킹·본문·CTA·영상 요소 탭과 같은 것입니다."));
+  if(!B.소구들.length){ m.append(el("div",{class:"note wa"},"이 기간엔 소구가 「요즘 된다」나 「다시 해볼 것」으로 판정된 것이 없습니다. 기간을 넓혀 보세요.")); return; }
+  B.소구들.forEach((so,i)=>{
+    const txt=pkQuickText(B,so,기간), c=el("div",{class:"card tight"});
+    c.append(el("h3",{},(i+1)+"순위 — 소구 「"+so.소구.v+"」"),
+      el("p",{class:"note"},"메인 소구 최근 "+(so.소구.nL?so.소구.wL+"/"+so.소구.nL+"편 성공":"안 씀")+(so.소구.nE?" · 이전 "+so.소구.wE+"/"+so.소구.nE+"편":"")+
+        " — 소구 아래 문제·방식·근거는 이 소구를 메인으로 쓴 원고로만 계산했고, 후킹·CTA·화자·구조는 전체 원고 기준입니다."));
+    const t=el("div",{style:"display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:13px;line-height:1.6;margin:6px 0 10px"});
+    [["후킹",B.후킹],["메인 소구",so.소구],["문제",so.문제],["방식",so.방식],["근거",so.근거],["CTA",B.CTA],["화자",B.화자],["구조",B.구조],["영상 요소",B.영상]].forEach(([k,r])=>{
+      t.append(el("span",{class:"dim"},k), r?el("span",{},el("b",{},r.v)," ",el("span",{class:"dim sm2"},pkRec(r)[0]+" · "+(r.nL?r.wL+"/"+r.nL+"편":"안 씀"))):el("span",{class:"dim"},"표본이 적어 뚜렷한 값 없음 — 지시문에서도 뺌")); });
+    c.append(t, el("div",{class:"bar"},el("button",{class:"btn",onclick:()=>{bkCopy(txt,null);알림("지시문을 복사했습니다");}},"이 지시문 복사")),
+      el("details",{},el("summary",{class:"dim sm2"},"지시문 보기"),el("pre",{style:"white-space:pre-wrap;font-size:12.5px;line-height:1.6"},txt)));
+    m.append(c); });
+}
 function viewPick(){
   /* 「전체」를 고르면 기간을 안 자른 셈법으로 넘긴다 — 화면은 같은 표를 쓴다.
      둘을 따로 둘 이유가 기간뿐이었다. (2026-09-01) */
-  if(window.PKW===0 && !window.PKD && window.PKSRC!=="promotrend") return viewIdea();
+  if(window.PKW===0 && !window.PKD && window.PKSRC!=="promotrend"){ if(window.PK==="바로 쓰기") window.PK="후킹"; return viewIdea(); }
+  if(!window.PKQINIT && window.PKSRC!=="promotrend" && !(window.PKW===0&&!window.PKD)){ window.PKQINIT=1; window.PK="바로 쓰기"; }
   const m=$("#main");m.innerHTML="";
   const T=PKT(), S=(T&&T.suggest)||[];
   const 프모 = window.PKSRC === "promotrend";
@@ -5117,7 +5164,7 @@ function viewPick(){
     "테스트는 추천까진 못 가도 볼 만한 것입니다 — 「새로 나옴」(이전엔 안 쓰다 성공이 나온 것), 「나아지는 중」(이전 기록보다 오른 것), 「근거 약함」(평균 이상이나 편수·성공이 적은 것)."));
 
   const seg=el("div",{class:"cseg"});
-  Object.keys(PK_TABS).forEach(k=>seg.append(el("button",{class:"csb"+(window.PK===k?" on":""),
+  ["바로 쓰기",...Object.keys(PK_TABS)].forEach(k=>seg.append(el("button",{class:"csb"+(window.PK===k?" on":""),
     onclick:()=>{window.PK=k;viewPick();}},k)));
   m.append(el("div",{class:"bar"},seg));
   m.append(pkWinBar(viewPick));
@@ -5138,6 +5185,7 @@ function viewPick(){
     "「변화」는 최근 성공률에서 이전 성공률을 뺀 값입니다(+ 오름, − 내림, 이전에 안 썼으면 「새로」). "+
     "추천은 최근 5편 이상·성공 2편 이상·평균 이상일 때만 붙습니다 — 편수가 적으면 크게 튀니 편수를 함께 보세요."));
 
+  if(window.PK==="바로 쓰기"){ pkQuickView(m,S,RC); return; }
   // 본문은 「메인으로 세울 소구」와 「한 줄 곁들일 소구」가 아예 다른 물건이다.
   if(window.PK==="본문"){
     const 소구칸=S.filter(x=>x.소구별)[0];
@@ -6245,10 +6293,50 @@ function brOnlyBt(v){
 /* 다른 브랜드의 코딩 검증 — 원고 단위 코딩(증상·해결 방식·설득…)을 본문에 대고 확인한다. (2026-11-20)
    베이스튠 것은 문장 단위라 문서(iframe)가 따로 있다. 여기는 원고 한 편에 값 몇 개라 이 화면 안에서 끝낸다.
    확인·고침은 이 브라우저에 쌓이고, 「수기판정 내려받기」 파일을 V6_브랜드수기반영.py가 다음 갱신 때 코딩에 넣는다. */
+/* ★2026-12-11 새 코딩 검증 — 원고 본문을 덩어리로 나눠 각 덩어리에 붙은 값(역할·유형·대상)을 옆에 놓고, 줄마다 붙은 광고 원리·페르소나·근거·해결 상황까지 한 화면에서 읽어 맞는지 본다.
+   (베이스튠은 본문 줄마다 라벨이 붙어 보이는데 샐러그리스는 코딩이 어떻게 붙었는지 볼 길이 없었다) */
+const KV_COL={후킹:"#c2410c",문제:"#b91c1c",근거:"#1d4ed8",해결:"#15803d",결과:"#0f766e",CTA:"#7e22ce",마무리요약:"#64748b",연결:"#64748b",신뢰장치:"#a16207",기타:"#94a3b8"};
+function kvBlock(x){
+  const box=el("div",{style:"margin:0 0 14px"});
+  const chip=(t,c,tip)=>el("span",{class:"pill",style:"display:inline-block;white-space:normal;max-width:100%;margin:0 4px 3px 0;background:"+(c||"#64748b")+"1a;color:"+(c||"#475569")+";border:1px solid "+(c||"#64748b")+"55",title:tip||""},t);
+  const sec=(t,open,...kids)=>{ const d=el("details",{style:"margin:6px 0 0"},el("summary",{style:"cursor:pointer;font-weight:700;padding:3px 0"},t),...kids); if(open) d.open=true; return d; };
+  const row=(k,...v)=>el("div",{style:"display:grid;grid-template-columns:78px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6"},el("span",{class:"dim"},k),el("div",{},...v));
+  const q=(t)=>el("div",{class:"dim sm2",style:"margin:1px 0 0"},"“"+t+"”");
+  // 1. 이 원고에 붙은 값 요약 — 근거 문장과 같이
+  const s1=el("div",{});
+  s1.append(row("메인 소구",chip(x.mn||"없음","#0f172a")));
+  const p1=x.p1;
+  if(p1){ s1.append(row("페르소나",chip("성별 "+(p1.성별||"—")),...(p1.화자||[]).map(h=>chip("화자 "+h)),p1.근거?q(p1.근거):null)); }
+  const p2=x.p2;
+  if(p2){ s1.append(row("메인 근거",chip(p2.주장||"—","#1d4ed8"),...(p2.기전||[]).map(g=>chip("기전 "+g,"#1d4ed8")),p2.근거?q(p2.근거):null)); }
+  box.append(sec("① 이 원고에 붙은 값 — 근거 문장과 같이",true,s1));
+  // 2. 덩어리 구분
+  const s2=el("div",{});
+  x.c.forEach((c,i)=>{
+    const col=KV_COL[(c.g[0]||[])[0]]||"#94a3b8";
+    s2.append(el("div",{style:"display:grid;grid-template-columns:1fr 210px;gap:10px;border-left:4px solid "+col+";background:var(--paper);border-radius:0 6px 6px 0;padding:7px 10px;margin:0 0 6px"},
+      el("div",{style:"font-size:13px;line-height:1.65"},el("span",{class:"dim sm2",style:"margin-right:6px"},(i+1)),...c.t.split(" / ").flatMap((ln,j)=>[j?el("br"):null,ln])),
+      el("div",{},...(c.g.length?c.g.map(g=>chip(g[0]+(g[1]?" · "+g[1]:"")+(g[2]?" › "+g[2]:"")+(g[3]?" ("+g[3]+")":""),KV_COL[g[0]]||"#64748b")):[el("span",{class:"dim sm2"},"값 없음")]))));
+  });
+  box.append(sec("② 본문을 덩어리로 나눈 것 — 옆이 그 덩어리에 붙은 값 ("+x.c.length+"덩어리)",true,s2));
+  // 3. 줄마다 광고 원리
+  if(x.l&&x.l.length){ const s3=el("div",{});
+    x.l.forEach(l=>s3.append(el("div",{style:"display:grid;grid-template-columns:28px 1fr 240px;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.55"},
+      el("span",{class:"dim"},l[0]),
+      el("div",{},chip(l[2]||"—",KV_COL[l[2]]||"#64748b"),l[1],l[4]?el("div",{class:"dim sm2"},"이유: "+l[4]):null),
+      el("div",{},...(l[3]||[]).map(r=>chip("◇ "+r,"#7c3aed"))))));
+    box.append(sec("③ 줄마다 붙은 광고 원리 ("+x.l.length+"줄)",false,s3)); }
+  // 4. 해결 상황 · 특이 소재 · 용어
+  if(x.p4&&x.p4.length){ box.append(sec("④ 해결 상황 ("+x.p4.length+")",false,...x.p4.map(h=>row(h.형태||"—",el("b",{},h.상황||""),q(h.문장||""))))); }
+  if(x.p3&&x.p3.length){ box.append(sec("⑤ 특이 소재 ("+x.p3.length+")",false,...x.p3.map(h=>row(h.붙는곳||"—",el("b",{},h.소재||""),q(h.문장||""))))); }
+  const p5=x.p5||{}, p5k=Object.keys(p5).filter(k=>(p5[k]||[]).length);
+  if(p5k.length){ box.append(sec("⑥ 쓴 말(용어) → 개념",false,...p5k.map(k=>row(k,...p5[k].map(h=>chip(h.말+" → "+h.개념,"#0369a1",h.문장||"")))))); }
+  return box;
+}
 const BRAXN=["증상","해결 방식","설득","후킹","형식","화자","할인 언급"];
 function viewBrandCode(){
   const m=$("#main");m.innerHTML="";
-  const V=D.brv, keys=Object.keys(V), AX=D.brax||{};
+  const V=D.brv, KV=(D.kv&&Object.keys(D.kv).length)?D.kv:null, keys=Object.keys(V).filter(k=>!KV||KV[k]), AX=D.brax||{};
   const SK="hyp_brcode_"+BRK; let S={}; try{S=JSON.parse(localStorage.getItem(SK)||"{}");}catch(e){}
   const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}};
   const fix=k=>((S[k]||{}).fix)||{}, nfix=k=>Object.keys(fix(k)).length;
@@ -6258,7 +6346,7 @@ function viewBrandCode(){
   const opts=a=>a==="할인 언급"?["말함","안 함"]:(AX[a]||[]);
   let sel=keys[0];
   m.append(el("p",{class:"eyebrow"},"전지표 판정"),el("h2",{},"코딩 검증"),
-    el("p",{class:"lede"},"원고에 붙은 코딩이 맞는지 본문에 대고 확인합니다. 왼쪽에서 원고를 고르면 오른쪽에 본문과 코딩이 나옵니다. "+
+    el("p",{class:"lede"},KV?"원고 본문을 덩어리로 나누고, 덩어리마다 붙은 값(역할·유형·대상)을 옆에 보여 줍니다. 위에는 이 원고에 붙은 소구·페르소나·근거와 그 근거 문장, 아래에는 줄마다 붙은 광고 원리·해결 상황·특이 소재·쓴 말이 있습니다. 값이 본문과 안 맞으면 그 덩어리가 틀린 것입니다. 아래 옛 7칸은 이전 코딩이라 참고용입니다. ":"원고에 붙은 코딩이 맞는지 본문에 대고 확인합니다. 왼쪽에서 원고를 고르면 오른쪽에 본문과 코딩이 나옵니다. "+
       "맞으면 「맞음」, 다르면 값을 바꾸세요. 확인·고친 것은 「수기판정 내려받기」 파일이 되고 다음 갱신 때 코딩에 들어갑니다. "+
       "「자동」은 Claude가 본문을 읽고 매긴 것, 「수기」는 사람이 확인한 것입니다."));
   const q=el("input",{placeholder:"원고 검색",style:"width:150px"});
@@ -6314,7 +6402,8 @@ function viewBrandCode(){
     const k=sel, v=V[k], now=cur(k);
     det.append(el("h3",{style:"margin:0 0 6px"},v.ti||k),el("div",{class:"dim sm2",style:"margin:0 0 8px"},
       DR[k]?"광고로 집행된 원고":"아직 광고로 안 돈 원고"));
-    det.append(el("div",{style:"max-height:300px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.65;padding:10px 12px;"+
+    if(KV&&KV[k]) det.append(kvBlock(KV[k]));
+    else det.append(el("div",{style:"max-height:300px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.65;padding:10px 12px;"+
       "border:1px solid var(--line);border-radius:var(--rs);background:var(--paper);margin:0 0 12px"},
       v.lines&&v.lines.length?v.lines.join("\n\n"):"노션에서 본문을 못 받았습니다."));
     const rows=el("div",{style:"display:grid;grid-template-columns:90px 1fr;gap:8px 10px;align-items:center;margin:0 0 12px"});
