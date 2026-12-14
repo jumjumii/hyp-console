@@ -773,7 +773,6 @@ b.pp-g,b.pp-b{font-weight:650}
   <select id="brandSel" aria-label="브랜드" onchange="brSwitch(this.value)"></select>
   <div class="lab">1 · 라이브 모니터</div>
   <button data-v="home" aria-current="true">지금</button>
-  <button data-v="perf">계정 흐름</button>
   <button data-v="mon">월별 소재</button>
   <div class="lab">2 · 트렌드와 가설</div>
   <button data-v="pick">원고 제안</button>
@@ -2780,6 +2779,9 @@ function viewHome(){
       el("span",{}," — "+x.d),x.n?el("span",{class:"dim"}," ("+x.n+")"):null)));
     m.append(g);
   }
+  const pf=el("details",{class:"gbox",open:""},el("summary",{},el("b",{},"계정 전체 흐름"),
+    el("span",{class:"dim"}," 소재가 아니라 계정 전체 — 소재를 견줄 때 그 시기 계정 성적을 알기 위한 칸")));
+  const ph=el("div"); pf.append(ph); m.append(pf); viewPerf(ph);
 }
 function addDays(s,n){const d=new Date(s);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
 
@@ -6136,9 +6138,10 @@ function viewMon(){
   };
   [mSel,chSel,잘,안,최소,cSel].forEach(x=>x.addEventListener("input",render));render();
 }
-function viewPerf(){
-  const m=$("#main");m.innerHTML="";
-  m.append(el("p",{class:"eyebrow"},"라이브 모니터"),el("h2",{},"계정 전체가 어디로 가고 있나"),
+function viewPerf(host){   /* 「지금」 화면 맨 아래 접이식 칸으로 합쳤다(2026-12-14). 월별 ROAS·주별 집행·월별 표는 「쌓인 성과」와 겹쳐 뺐다 */
+  const m=host||$("#main");if(!host)m.innerHTML="";
+  if(!host)m.append(el("p",{class:"eyebrow"},"라이브 모니터"),el("h2",{},"계정 전체가 어디로 가고 있나"));
+  m.append(
     el("p",{class:"lede"},
       "소재 하나가 아니라 계정 전체입니다. 이 자리가 필요한 이유는 하나입니다 — "+
       "소재를 견줄 때 그 시기의 계정 성적을 알아야 하기 때문입니다. "+
@@ -6208,6 +6211,7 @@ function viewPerf(){
     el("div",{},el("b",{},man(tc)),el("span",{},"누적 지출")),
     el("div",{},el("b",{},man(tn)),el("span",{},"누적 매출")),
     el("div",{},el("b",{class:tn/tc>=D.cut?"g":""},(tn/tc).toFixed(2)),el("span",{},"직접 ROAS"))));
+  if(host) return;
 
   /* 월별 ROAS 추세 — 숫자만 두면 떨어지는 게 안 보인다 */
   const mx2=Math.max(...P.map(p=>p.c?p.n/p.c:0),D.cut);
