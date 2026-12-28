@@ -5795,7 +5795,7 @@ function 매체판정(t){ const ok=매체성공(t); if(!ok.length) return el("sp
   const 속=MP?Object.entries(MPD[t]||{}).map(([k,c])=>`${MVN[k]||k} 기간 ${man(c[0])} · ROAS ${c[0]?(c[1]/c[0]).toFixed(2):"—"}`)
     :Object.entries(((D.mv||{})[t]||[0,{}])[1]).filter(([k,c])=>c[1]).map(([k,c])=>`${MVN[k]||k} 누적 ${man(c[1])} · ROAS ${(c[2]/c[1]).toFixed(2)}`);
   const 파=(MP?(MPB[t]||[]):(DR[t]&&DR[t].mb)||[]);
-  return el("span",{title:속.join(" / ")},...ok.map(k=>el("span",{class:"pill "+(파.includes(k)?"p-run":"p-ok"),style:"margin-right:4px"},MVN[k]||k)));}
+  return el("span",{title:속.join(" / ")},...["meta","google","tiktok"].map(k=>ok.includes(k)?el("span",{class:"pill "+(파.includes(k)?"p-run":"p-ok"),style:"display:inline-block;width:34px;text-align:center;margin-right:4px"},MVN[k]):el("span",{class:"dim",style:"display:inline-block;width:34px;text-align:center;margin-right:4px;opacity:.35"},"·")));}
 function 원고분석(){ if(!(D.axtab||[]).length) return null;
   const 축=[...new Set(D.axtab.map(r=>r.a))], box=el("details",{open:true,style:"margin:0 0 14px"});
   const 편=D.axtab.filter(r=>r.a===축[0]).reduce((a,r)=>a+r.n,0);
@@ -5845,7 +5845,7 @@ function viewDrafts(){
   const two=el("div",{class:"two"}),L=el("div"),R=el("div");two.append(L,R);m.append(two);
   const q=el("input",{type:"search",placeholder:"소재 검색 (AI 치면 AI 원고만)",style:"width:220px"});
   const sSel=el("select",{},el("option",{value:""},"상태 전체"),
-    ...[...new Set(D.drafts.map(d=>상태판(d).s))].map(s=>el("option",{value:s},s)));
+    ...[...new Set([...D.drafts.map(d=>상태판(d).s),"지출 적음","지출 모름"])].map(s=>el("option",{value:s},s)));
   /* 종류 — 드라마형·P 소재(원고 제안에서 빠지는 것)도 여기서 따로 본다. 원고 코딩이 있는 브랜드만. */
   const 종=(t)=>{ const O=D.prop; if(!O||!O.원고) return ""; const i=O.원고.indexOf(t); return i<0?"":(O.P&&O.P[i])?"P 소재":(O.D&&O.D[i])?"드라마형":"일반"; };
   const kSel=(D.prop&&D.prop.원고&&(D.prop.D||D.prop.P))?el("select",{},el("option",{value:""},"종류 전체"),...["드라마형","P 소재","일반"].map(k=>el("option",{value:k},k+" "+D.drafts.filter(d=>종(d.t)===k).length+"편"))):null;
@@ -5901,9 +5901,9 @@ function viewDrafts(){
     const b=d?Object.assign({},d):{t,nm:t,st:"판정 밖",why:"원고가 없는 광고입니다",ai:false};
     return Object.assign(b,{sp:v.sp,nt:v.nt,od:v.od,csp:v.csp,cnt:v.cnt,r:v.sp?v.nt/v.sp:0,w:v.w,ws:v.d0,days:v.days||0,
       밖:v.밖||(d?null:"원고 없음"),매체:ch,w1:(ch==="meta"&&d)?d.w1:null}); };
-  const 가름=(c,n)=>{ const k=KG||{gc:D.cut,gm:D.minsp||300000,bc:D.cut,bm:D.minsp||300000};
+  const 가름=(c,n)=>{ const k=KG||(D.crit&&D.crit.today?{gc:D.crit.today.cut,gm:D.crit.today.mm,bc:D.crit.blue[0],bm:D.crit.blue[1]}:{gc:D.cut,gm:D.minsp||300000,bc:D.cut,bm:D.minsp||300000});
     return c<k.gm?"지출 적음":(n/c>=k.bc&&c>=k.bm?"성공":(n/c>=k.gc?"상대 성공":(n/c<1?"실패":"보통")));};
-  const PILL={성공:"p-run","상대 성공":"p-ok",보통:"p-dim",실패:"p-no","지출 적음":"p-dim","지출 모름":"p-dim"};
+  const PILL={성공:"p-run","상대 성공":"p-ok",보통:"p-dim",실패:"p-no",예산소진중:"p-wa","지출 적음":"p-dim","지출 모름":"p-dim"};
   const render=()=>{
     const ch=chSel.value, 지정=!!(기간.a||기간.b), 이름=ch==="top"?"지출 많은 매체":MN[ch];
     /* 기간을 골랐으면 매체 판정도 그 기간 지출·매출로 다시 센다 */
@@ -5930,7 +5930,10 @@ function viewDrafts(){
     if(!(ch==="meta"&&!지정)) rs=rs.filter(x=>x.sp>0||x.nt>0);
     if(q.value.trim()){const _q=q.value.trim();
       rs=rs.filter(d=>/^ai$/i.test(_q)?!!d.ai:(d.t.includes(_q)||(d.nm||"").includes(_q)));}
-    if(sSel.value)rs=rs.filter(d=>(DR[d.t]?상태판(DR[d.t]).s:"판정 밖")===sSel.value);
+    /* 상태 = 기간을 골랐거나 원고가 없으면 그 칸의 지출·매출로 가른 등급, 아니면 소재 전체 판정 */
+    const 등급=r=>(지정||!DR[r.t])?(r.sp?가름(r.sp,r.nt):"지출 모름"):상태판(DR[r.t]).s;
+    const 순위=["지출 모름","지출 적음","예산소진중","실패","보통","상대 성공","성공"];
+    if(sSel.value)rs=rs.filter(d=>등급(d)===sSel.value);
     if(kSel&&kSel.value)rs=rs.filter(d=>종(d.t)===kSel.value);
     if(pSel&&pSel.value)rs=rs.filter(d=>pSel.value==="-"?!제품(d.t):제품(d.t)===pSel.value);
     if(켠.size)rs=rs.filter(d=>매체성공(d.t).some(m2=>켠.has(m2)));
@@ -5949,13 +5952,11 @@ function viewDrafts(){
       host.append(el("div",{class:"kpi"},...["성공","상대 성공","보통","실패","지출 적음"].map(g=>{const a=합[g]||{k:0,c:0,n:0};
         return el("div",{},el("b",{},a.k+"편"),el("span",{},`${g} · 지출 ${man(a.c)} · ROAS ${a.c?(a.n/a.c).toFixed(2):"—"}`));})));
       host.append(el("p",{class:"dim sm2",style:"margin:0 0 6px"},
-        `「이 기간」: 기간 마지막 달의 기준(달 수만큼 곱함)으로 다시 가름 — 지출 ${man(KG.gm)} 미만은 지출 적음, ROAS ${KG.bc} 이상+지출 ${man(KG.bm)} 이상 성공, ROAS ${KG.gc} 이상 상대 성공, 1.00 미만 실패, 그 사이 보통. 「매체 판정」도 이 기간으로 다시 셉니다. 「상태」는 기간과 무관한 전체 판정입니다.`)); }
+        `「이 기간」: 기간 마지막 달의 기준(달 수만큼 곱함)으로 다시 가름 — 지출 ${man(KG.gm)} 미만은 지출 적음, ROAS ${KG.bc} 이상+지출 ${man(KG.bm)} 이상 성공, ROAS ${KG.gc} 이상 상대 성공, 1.00 미만 실패, 그 사이 보통. 「매체 판정」도 이 기간으로 다시 셉니다. 「상태」도 이 기간 기준입니다.`)); }
     const 열=[
       {h:"소재",l:1,k:r=>r.nm||r.t,c:r=>소재이름(r)},
-      {h:"상태",k:r=>(DR[r.t]?상태판(DR[r.t]).s:"판정 밖"),
-       c:r=>DR[r.t]?상태칸(DR[r.t]):el("span",{class:"pill p-dim",title:"원고가 없는 광고입니다 — 판정은 하지 않습니다"},r.밖||"원고 없음")}];
-    if(지정) 열.push({h:"이 기간",tip:"고른 기간의 지출·매출만으로 가른 등급",k:r=>["지출 모름","지출 적음","실패","보통","상대 성공","성공"].indexOf(r.sp?가름(r.sp,r.nt):"지출 모름"),
-      c:r=>{const g=r.sp?가름(r.sp,r.nt):"지출 모름"; return el("span",{class:"pill "+PILL[g]},g);}});
+      {h:"상태",tip:지정?"고른 기간의 지출·매출만으로 가른 등급":"소재 전체 판정(원고 없는 광고는 지출·매출로만 가름)",k:r=>순위.indexOf(등급(r)),
+       c:r=>(!지정&&DR[r.t])?상태칸(DR[r.t]):el("span",{class:"pill "+PILL[등급(r)],title:DR[r.t]?"":"원고가 없는 광고 — 지출·매출로만 가른 등급"},등급(r))}];
     if(ch==="top") 열.push({h:"기준 매체",tip:"이 소재가 돈을 제일 많이 쓴 매체",k:r=>r.매체,c:r=>el("span",{class:"pill p-run"},MN[r.매체]||r.매체)});
     열.push(
       {h:"매체 판정",tip:"팀 기준을 넘긴 매체 — 없으면 빈칸. 마우스를 올리면 매체별 성적",k:r=>매체성공(r.t).join(" "),c:r=>매체판정(r.t)},
@@ -5975,7 +5976,7 @@ function viewDrafts(){
       {h:"집행일",k:r=>r.days||0,c:r=>r.days||0},
       {h:"글자수",k:r=>((DR[r.t]||{}).ch||0),c:r=>((DR[r.t]||{}).ch?DR[r.t].ch.toLocaleString():el("span",{class:"dim"},"—"))});
     const 정렬=(ch==="meta"&&!지정)?열.findIndex(c=>c.h==="초반 ROAS"):열.findIndex(c=>/^기간 ROAS/.test(c.h));
-    host.append(table(열,rs,{sort:정렬,low:r=>r.sp<((D.crit&&D.crit.spfloor)||300000),onrow:r=>{const d=DR[r.t]; if(d) 열기(d);}}));};
+    host.append(table(열,rs,{sort:정렬,low:r=>r.sp<(지정?KG.gm:(D.crit&&D.crit.today?Math.min(D.crit.today.m14,D.crit.today.mm,D.crit.today.mc):300000)),onrow:r=>{const d=DR[r.t]; if(d) 열기(d);}}));};
   /* 오른쪽 본문은 끌 수 있다 — 끄면 표가 화면을 다 쓴다. 열 좌우로 못 보고
      가로로 밀어 보던 자리다. 줄을 다시 누르면 도로 열린다. (2026-08-31) */
   const 닫기=()=>{R.innerHTML="";R.style.display="none";two.classList.add("one");};
