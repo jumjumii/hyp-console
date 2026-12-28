@@ -5827,12 +5827,11 @@ function viewDrafts(){
   MP=null;MPD={};
   const m=$("#main");m.innerHTML="";
   m.append(el("p",{class:"eyebrow"},"아카이브"),el("h2",{},`소재 ${D.drafts.length}편`),
-    el("p",{class:"lede"},`집행된 ${D.drafts.length}편 전부. 조기 중단도 실패로 남깁니다. `+
-      `기준(매체)과 기간을 고르면 그 매체·그 기간에 쓴 돈과 매출로 다시 셉니다. `+
-      `「상태」 — 어느 매체든 누적·초반 14일·한 달 중 하나라도 ROAS ${D.cut} 이상이고 그 지출이 ${man(D.minsp||300000)} 이상이면 성공, `+
-      `아니면 보통(지출 10만원 이상 칸의 최고 ROAS 1.00 이상)·실패, 아직 돌고 있는데 총 지출이 최소 지출보다 적으면 예산소진중입니다. 「매체 판정」 칸에는 기준을 넘긴 매체 이름이 뜹니다.`),
-    D.minsp?el("p",{class:"dim sm2",style:"margin:-4px 0 10px"},"성공 기준(제안값 · 확정 전) — 최소 지출 "+man(D.minsp)+" · ROAS "+D.cut+" 이상. 메타·구글·틱톡 모두 같은 기준"):"");
-  m.append(el("p",{class:"dim sm2",style:"margin:-4px 0 10px"},"전체 월별·주별 성과 표는 ",el("a",{href:"#",onclick:e=>{e.preventDefault();go("perf");}},"성과 화면"),"에 있습니다."));
+    el("details",{class:"dim sm2",style:"margin:0 0 10px"},el("summary",{},"판정 기준"),
+      el("div",{style:"margin-top:4px"},
+        `성공 — 어느 매체든 누적·초반 14일·한 달 중 하나라도 ROAS ${D.cut} 이상 + 지출 ${man(D.minsp||300000)} 이상. `+
+        `보통 — 지출 10만원 이상 칸의 최고 ROAS 1.00 이상. 실패 — 그 밖. 예산소진중 — 돌고 있는데 총 지출이 최소 지출 미만. `+
+        `매체 판정 칸에는 기준을 넘긴 매체 이름이 뜹니다. (제안값 · 확정 전)`)));
   { const x=원고분석(); if(x) m.append(x); }
   const two=el("div",{class:"two"}),L=el("div"),R=el("div");two.append(L,R);m.append(two);
   const q=el("input",{type:"search",placeholder:"소재 검색 (AI 치면 AI 원고만)",style:"width:220px"});
@@ -5850,8 +5849,8 @@ function viewDrafts(){
   /* 기준 — 어느 매체의 지출·매출로 볼까. 「지출 많은 매체」는 소재마다 돈을 제일 많이 쓴 매체 하나로 본다.
      ★「판정 창」 등급은 메타에서만 낸다. 매체마다 컷이 다를 수 있고 구글·틱톡은 판정 규칙을 적용해 본 적이 없다. */
   const MN={meta:"메타",google:"구글",tiktok:"틱톡"};
-  const chSel=el("select",{},...[["meta","메타 기준"],["google","구글 기준"],["tiktok","틱톡 기준"],
-                                 ["top","지출 많은 매체 기준"]].map(([v,n])=>el("option",{value:v},n)));
+  const chSel=el("select",{},...[["top","지출 많은 매체 기준"],["meta","메타 기준"],["google","구글 기준"],["tiktok","틱톡 기준"]]
+                                 .map(([v,n])=>el("option",{value:v},n)));
   /* 성공한 매체 토글 — 켠 매체 중 하나라도 팀 기준을 넘긴 원고만 */
   const 켠=new Set();
   const 토글=el("span",{class:"cseg"},...[["meta","메타"],["google","구글"],["tiktok","틱톡"]].map(([k,n])=>{
@@ -5871,8 +5870,8 @@ function viewDrafts(){
       onclick:()=>{aSel.value=k?달시작(k):"";bSel.value="";sync();render();}},n);
     b._k=k; seg.append(b); });
   aSel.addEventListener("input",()=>{sync();render();}); bSel.addEventListener("input",()=>{sync();render();});
-  L.append(el("div",{class:"bar"},q,sSel,kSel,pSel,chSel,토글),
-    el("div",{class:"bar"},el("span",{class:"dim sm2"},"기간"),seg,aSel,el("span",{class:"dim"},"~"),bSel));
+  L.append(el("div",{class:"bar"},q,sSel,kSel,pSel,chSel,토글,
+    el("span",{class:"dim sm2"},"기간"),seg,aSel,el("span",{class:"dim"},"~"),bSel));
   const host=el("div");L.append(host);
   /* 소재×매체 누적 — [매체, 소재, 지출, 매출, 주문, 첫라이브, 집행일, 창ROAS, 갈래] */
   const 매체표=(ch)=>{const o={};
