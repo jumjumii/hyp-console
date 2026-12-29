@@ -5940,13 +5940,15 @@ function viewDrafts(){
         const 더=(y,t,c,n)=>{ const a=((M[t]=M[t]||{})[y]=M[t][y]||[0,0]); a[0]+=c; a[1]+=n; };
         if(m2==="meta") Object.entries(D.mon||{}).forEach(([y,l])=>l.forEach(([t,c,n])=>더(y,t,c,n)));
         else (D.media||[]).forEach(([y,mm2,t,c,n])=>{ if(mm2===m2) 더(y,t,c,n); });
-        Object.entries(M).forEach(([t,ys])=>{ let best=null, ok=null, blue=false;
+        Object.entries(M).forEach(([t,ys])=>{ let best=null, ok=null, blue=false, mid=null, big=null;
           Object.entries(ys).forEach(([y,[c,n]])=>{ if(c<=0) return;
             const b=(C.mon||{})[y]||C.today, k={gc:b.cut,gm:b.mm,bc:C.blue[0],bm:C.blue[1],pg:b.pg||0};
             const g=가름(c,n,isP(t),k), r=n/c;
             if(g==="성공"||g==="상대 성공"){ if(!ok||r>ok.r) ok={y,c,n,r}; if(g==="성공") blue=true; }
-            else if(c>=k.gm&&(!best||r>best.r)) best={y,c,n,r}; });
-          const pk=ok||best; if(pk) (PK[t]=PK[t]||{})[m2]=pk;
+            else if(c>=k.gm&&(!best||r>best.r)) best={y,c,n,r};
+            if(c>=100000&&(!mid||r>mid.r)) mid={y,c,n,r};
+            if(!big||c>big.c) big={y,c,n,r}; });
+          const pk=ok||best||mid||big; if(pk) (PK[t]=PK[t]||{})[m2]=pk;
           if(ok){ (MP[t]=MP[t]||[]).push(m2); if(blue) (MPB[t]=MPB[t]||[]).push(m2); (MPD[t]=MPD[t]||{})[m2]=[ok.c,ok.n,ok.y]; } }); }); }
     const 기간글=지정?`${기간.a||"처음"} ~ ${기간.b||"지금"}`:"전체 기간";
     let rs;
@@ -6001,7 +6003,7 @@ function viewDrafts(){
        c:r=>r.w==null?el("span",{class:"dim"},"—"):el("span",{class:색(r.w,r.t)},r.w.toFixed(2))},
       {h:"누적 ROAS",lowLast:1,tip:"처음부터 지금까지(기간과 무관)",k:r=>{const s0=r.csp!=null?r.csp:r.sp,n0=r.cnt!=null?r.cnt:r.nt;return s0?n0/s0:-1;},
        c:r=>{const s0=r.csp!=null?r.csp:r.sp,n0=r.cnt!=null?r.cnt:r.nt;return s0?el("b",{class:색(n0/s0,r.t)},(n0/s0).toFixed(2)):el("span",{class:"dim"},"—");}},
-      {h:지정?"기간 ROAS":"피크달 ROAS",lowLast:1,tip:지정?"고른 기간의 ROAS":"월별로 나눴을 때 성공한 달 중 ROAS가 제일 높은 달(없으면 최소 지출을 채운 달 중 제일 높은 달)",
+      {h:지정?"기간 ROAS":"피크달 ROAS",lowLast:1,tip:지정?"고른 기간의 ROAS":"월별로 나눴을 때 성공한 달 중 ROAS가 제일 높은 달(없으면 최소 지출을 채운 달 → 10만원 넘게 쓴 달 → 제일 많이 쓴 달 순으로 고름)",
        k:r=>{const c=r.pk?r.pk.c:r.sp,n=r.pk?r.pk.n:r.nt; return c?n/c:-1;},
        c:r=>{const c=r.pk?r.pk.c:r.sp,n=r.pk?r.pk.n:r.nt; return c?el("span",{},el("b",{class:색(n/c,r.t,r.pk&&r.pk.y)},(n/c).toFixed(2)),r.pk?el("span",{class:"dim sm2"}," "+r.pk.y.slice(2)):""):el("span",{class:"dim"},"—");}},
       {h:"지출",k:r=>r.sp,c:r=>man(r.sp)},{h:"매출",lowLast:1,k:r=>r.nt,c:r=>man(r.nt)},
