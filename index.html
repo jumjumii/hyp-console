@@ -6800,7 +6800,7 @@ function ppCompact(a){ /* 같은 값 밑의 ◆·✦·↳ 말은 한 값 뒤에 
   return [...g].map(([b,t])=>t.length?b+" › ["+t.join(" / ")+"]":b); }
 function ppBrief(P,ctx,bans){
   const leaf=x=>{ const q=x.split(/[>›]/).map(z=>z.trim()), j=q.findIndex(z=>/^↳/.test(z)); return j>=0?q[j].replace(/^↳\s*/,"")+(q.length>j+1?"("+q.slice(j+1).map(z=>z.replace(/[◇◆✦]/g,"").trim()).join(" ")+")":""):q.pop().replace(/[◇◆✦]/g,"").trim(); }, uniq=a=>[...new Set(a.filter(Boolean))];
-  const L=["샐러그리스 광고 원고를 써 주세요."+(PP.main!=="전체"?" 소구: "+ppLabel(PP.main,PP.sub):"")];
+  const L=[(D.prop.제품||"샐러그리스")+" 광고 원고를 써 주세요."+(PP.main!=="전체"?" 소구: "+ppLabel(PP.main,PP.sub):"")];
   const per=Object.values(PP.pick).filter(p=>p.st==="페르소나"); if(per.length) L.push("페르소나: "+uniq(per.map(p=>leaf(p.p))).join(" / "));
   L.push("");
   const Z=D.prop.뜻||{};
@@ -6974,9 +6974,9 @@ function ppUrgent(단계,cxOf,ctx){
       if(j.l==="테스트!"&&!/^[✦↳◆◇]/.test(c.n)) out.push({st:s.이름,t:nn.join(" › "),all:j.e.w+"/"+j.e.n+"편",sel:j.es?j.es.n:0,q:j.e.rate||0});
       if(d<1) walk(c,nn,d+1); }); }; walk(s.트리,[],0); });
   return out.sort((a,b)=>b.q-a.q); }
-const PP_MYK="pp_mytests_salagris";
-function ppMyTests(){ try{ return JSON.parse(localStorage.getItem(PP_MYK)||"[]"); }catch(e){ return []; } }
-function ppMySave(a){ try{ localStorage.setItem(PP_MYK,JSON.stringify(a)); }catch(e){} }
+const ppMyk=()=>"pp_mytests_"+(typeof BRK!=="undefined"?BRK:"salagris");   // 브랜드마다 따로 저장(샐러그리스 값은 옛 키 그대로)
+function ppMyTests(){ try{ return JSON.parse(localStorage.getItem(ppMyk())||"[]"); }catch(e){ return []; } }
+function ppMySave(a){ try{ localStorage.setItem(ppMyk(),JSON.stringify(a)); }catch(e){} }
 function ppLegend(){
   const rows=[
     ["성공","고른 기간 안에서 메타·틱톡·구글 중 한 곳이라도 지출 10만 원 이상, ROAS가 성공선 이상이면 그 원고는 성공입니다. 기간 밖(첫 7일·옛 성적)은 세지 않습니다. 어느 매체에서 성공했는지는 값 옆에 같이 적습니다."],
@@ -6993,6 +6993,7 @@ function ppLegend(){
     ["근거 · 자리별 근거","「근거」 칸은 제품이 내세운 주장을 받치는 근거(기전에 가까움)입니다. 후킹·문제제기·CTA 값 밑에 붙은 「근거 · 권위」「근거 · 기전(원리)」 같은 한 층은 그 자리를 어떤 근거로 받칠지 고르는 칸입니다(증상마다 다르게 보입니다)."],
     ["근거 깊이","바로 말함 = 이유 없이 주장 / 이유까지 = 원리 한 단계 / 이유의 이유까지 = 그 원리의 근거까지."],
     ["주의","① 코딩은 AI가 읽은 값이라 틀릴 수 있습니다(원고를 열어 확인하세요). ② 성공률은 상관이지 인과가 아닙니다. ③ 드라마·P소재는 따로 탭에 둡니다."]];
+  const 도=D.prop.도움||{}; rows.forEach(r=>{ if(도[r[0]]) r[1]=도[r[0]]; });   // 브랜드별 설명(예시 낱말이 브랜드마다 다르다)
   return el("details",{class:"pp-al"},el("summary",{class:"pp-ct"},"화면 읽는 법 (처음이면 펼쳐 보세요)"),
     ...rows.map(r=>el("p",{class:"pp-sub"},el("b",{},r[0]+" — "),r[1]))); }
 function ppMyBox(redraw){
@@ -7011,7 +7012,7 @@ function ppCopyBtn(label,text,onCopy){ const cp=el("button",{class:"pp-cp",oncli
 /* 소구 하나(메인+서브)를 정한 카드 — 이미 잘되는 것(추천) 지시문 + 테스트하고 싶은 것 지시문. 둘 다 복사하면 제목이 정해진다 */
 function ppSoguCard(m,P,mkctx,단계,s,sub,열기,머리){
   const mine=ppMyTests(), sv={main:PP.main,sub:PP.sub}, lb=ppLabel(s,sub), sb=sub||"전체";
-  const withT=(t,title)=>"[제목: 다 쓴 뒤 원고 내용에서 뽑은 5자 이내 말로 맨 위에 적기. 형식 말_T("+lb.replace(" + ","_").replace(" (서브 없음)","")+") 예) 올리브잎_T(갱년기_열감)]"+"\n\n"+t+(mine.length?"\n\n[꼭 넣어 볼 테스트 — 사용자가 직접 정한 것. 위 값들에 더해 이것을 이번 원고에 반드시 넣어라]\n"+mine.map(x=>"  - "+x).join("\n"):"");
+  const withT=(t,title)=>"[제목: 다 쓴 뒤 원고 내용에서 뽑은 5자 이내 말로 맨 위에 적기. 형식 말_T("+lb.replace(" + ","_").replace(" (서브 없음)","")+") 예) "+(D.prop.제목예||"올리브잎_T(갱년기_열감)")+"]"+"\n\n"+t+(mine.length?"\n\n[꼭 넣어 볼 테스트 — 사용자가 직접 정한 것. 위 값들에 더해 이것을 이번 원고에 반드시 넣어라]\n"+mine.map(x=>"  - "+x).join("\n"):"");
   try{
     PP.main=s; PP.sub=sb;
     const c=mkctx({main:s,sub:sb}), call=mkctx({main:"전체",sub:"전체"}); call.sel=c;
