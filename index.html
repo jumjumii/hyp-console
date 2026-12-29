@@ -202,6 +202,8 @@ table.tt{width:100%;border-collapse:collapse;font-size:13.5px}
 table.tt th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink4);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.tt th.n{text-align:right}
 table.tt td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tt.fx{table-layout:fixed;width:auto}
+table.tt.fx td{overflow:hidden;text-overflow:ellipsis}
 table.tt td.n{text-align:right;font-variant-numeric:tabular-nums}
 table.tt tbody tr:hover{background:var(--line2)}
 td.sm{font-size:12.5px;max-width:420px;white-space:normal;line-height:1.45}
@@ -968,7 +970,9 @@ const CP={계속:"p-ok",끈다:"p-no",아직:"p-dim"};
 function table(cols,rows,opt={}){
   let sort=opt.sort??null,dir=opt.dir??-1;
   const box=el("div",{class:"scroll"}),tb=el("table");
-  const draw=()=>{tb.innerHTML="";
+  if(opt.w){ tb.className="tt fx"; const ws=cols.map(c=>opt.w[c.h.replace(/\(.*$/,"")]||90);
+    tb.style.width=ws.reduce((a,b)=>a+b,0)+"px"; tb.append(el("colgroup",{},...ws.map(w=>el("col",{style:"width:"+w+"px"})))); }
+  const draw=()=>{[...tb.children].filter(x=>x.tagName!=="COLGROUP").forEach(x=>x.remove());
     const hr=el("tr");
     cols.forEach((c,i)=>hr.append(el("th",{class:c.l?"l":"",title:c.tip,
       onclick:()=>{if(sort===i)dir=-dir;else{sort=i;dir=-1;}draw();}},c.h+(sort===i?(dir<0?" ↓":" ↑"):""))));
@@ -5938,21 +5942,23 @@ function viewDrafts(){
     if(pSel&&pSel.value)rs=rs.filter(d=>pSel.value==="-"?!제품(d.t):제품(d.t)===pSel.value);
     if(켠.size)rs=rs.filter(d=>매체성공(d.t).some(m2=>켠.has(m2)));
     host.innerHTML="";
+    const info=el("div",{style:"min-height:8.4em"}); host.append(info);
     const 쟀=(!지정&&(D.mediarev||{})[ch])||null, nS=rs.reduce((a,x)=>a+x.sp,0), nN=rs.reduce((a,x)=>a+x.nt,0);
-    host.append(el("p",{class:"dim",style:"margin:0 0 6px"},
+    info.append(el("p",{class:"dim",style:"margin:0 0 6px"},
       `${이름} 기준 · ${기간글} · ${rs.length}편 — 지출 ${man(nS)} · 매출 ${man(nN)}`+(nS?` · ROAS ${(nN/nS).toFixed(2)}`:"")+". "+
       "",
       (쟀&&쟀.miss)?el("span",{},` ${이름} 전체 매출 ${man(쟀.all)} 가운데 `,
         el("b",{},man(쟀.miss)),`(${Math.round(쟀.miss/쟀.all*100)}%)는 소재 이름 없이 기록돼 `,
         "어느 소재에도 안 붙습니다 — 그만큼 아래 ROAS가 낮게 보입니다."):null));
     const 모름=rs.filter(x=>!x.sp&&x.nt);
-    if(모름.length&&!(ch==="meta"&&!지정)) host.append(el("p",{class:"dim sm2",style:"margin:0 0 6px"},
+    if(모름.length&&!(ch==="meta"&&!지정)) info.append(el("p",{class:"dim sm2",style:"margin:0 0 6px"},
       `지출 보고서에 없는 ${모름.length}편은 매출만 있어 ROAS를 비웁니다. 구글·틱톡 보고서를 넣으면 붙습니다(아래 「매체 지출·매출 넣기」).`));
-    if(지정){ const 합={}; rs.forEach(x=>{const g=x.sp?가름(x.sp,x.nt):"지출 모름"; const a=(합[g]=합[g]||{k:0,c:0,n:0}); a.k++;a.c+=x.sp;a.n+=x.nt;});
-      host.append(el("div",{class:"kpi"},...["성공","상대 성공","보통","실패","지출 적음"].map(g=>{const a=합[g]||{k:0,c:0,n:0};
+    { const 합={}; rs.forEach(x=>{const g=등급(x); const a=(합[g]=합[g]||{k:0,c:0,n:0}); a.k++;a.c+=x.sp;a.n+=x.nt;});
+      host.append(el("div",{class:"kpi"},...["성공","상대 성공","보통","실패","지출 적음","예산소진중"].map(g=>{const a=합[g]||{k:0,c:0,n:0};
         return el("div",{},el("b",{},a.k+"편"),el("span",{},`${g} · 지출 ${man(a.c)} · ROAS ${a.c?(a.n/a.c).toFixed(2):"—"}`));})));
-      host.append(el("p",{class:"dim sm2",style:"margin:0 0 6px"},
-        `「이 기간」: 기간 마지막 달의 기준(달 수만큼 곱함)으로 다시 가름 — 지출 ${man(KG.gm)} 미만은 지출 적음, ROAS ${KG.bc} 이상+지출 ${man(KG.bm)} 이상 성공, ROAS ${KG.gc} 이상 상대 성공, 1.00 미만 실패, 그 사이 보통. 「매체 판정」도 이 기간으로 다시 셉니다. 「상태」도 이 기간 기준입니다.`)); }
+      info.append(el("p",{class:"dim sm2",style:"margin:0 0 6px"},지정?
+        `기간 마지막 달의 기준(달 수만큼 곱함)으로 다시 가름 — 지출 ${man(KG.gm)} 미만은 지출 적음, ROAS ${KG.bc} 이상+지출 ${man(KG.bm)} 이상 성공, ROAS ${KG.gc} 이상 상대 성공, 1.00 미만 실패, 그 사이 보통. 「매체 판정」·「상태」 모두 이 기간 기준입니다.`
+        :"전체 기간: 상태는 소재 전체 판정(초반 14일·한 달·누적 어디서든)입니다. 기간을 고르면 그 기간 기준으로 다시 가릅니다.")); }
     const 열=[
       {h:"소재",l:1,k:r=>r.nm||r.t,c:r=>소재이름(r)},
       {h:"상태",tip:지정?"고른 기간의 지출·매출만으로 가른 등급":"소재 전체 판정(원고 없는 광고는 지출·매출로만 가름)",k:r=>순위.indexOf(등급(r)),
@@ -5976,7 +5982,7 @@ function viewDrafts(){
       {h:"집행일",k:r=>r.days||0,c:r=>r.days||0},
       {h:"글자수",k:r=>((DR[r.t]||{}).ch||0),c:r=>((DR[r.t]||{}).ch?DR[r.t].ch.toLocaleString():el("span",{class:"dim"},"—"))});
     const 정렬=(ch==="meta"&&!지정)?열.findIndex(c=>c.h==="초반 ROAS"):열.findIndex(c=>/^기간 ROAS/.test(c.h));
-    host.append(table(열,rs,{sort:정렬,low:r=>r.sp<(지정?KG.gm:(D.crit&&D.crit.today?Math.min(D.crit.today.m14,D.crit.today.mm,D.crit.today.mc):300000)),onrow:r=>{const d=DR[r.t]; if(d) 열기(d);}}));};
+    host.append(table(열,rs,{sort:정렬,w:{소재:270,상태:110,"기준 매체":80,"매체 판정":130,제품:100,"메인 소구":90,서브:150,"초반 ROAS":85,"누적 ROAS":85,"기간 ROAS":105,지출:80,매출:80,주문:60,CPA:80,"첫 라이브":80,집행일:70,글자수:70},low:r=>r.sp<(지정?KG.gm:(D.crit&&D.crit.today?Math.min(D.crit.today.m14,D.crit.today.mm,D.crit.today.mc):300000)),onrow:r=>{const d=DR[r.t]; if(d) 열기(d);}}));};
   /* 오른쪽 본문은 끌 수 있다 — 끄면 표가 화면을 다 쓴다. 열 좌우로 못 보고
      가로로 밀어 보던 자리다. 줄을 다시 누르면 도로 열린다. (2026-08-31) */
   const 닫기=()=>{R.innerHTML="";R.style.display="none";two.classList.add("one");};
