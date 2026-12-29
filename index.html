@@ -6015,7 +6015,7 @@ function viewDrafts(){
       {h:"주문",k:r=>r.od||0,c:r=>el("span",{class:"cx"},num(r.od||0))},
       {h:"CPA",k:r=>(r.sp&&r.od?r.sp/r.od:-1),c:r=>el("span",{class:"cx"},(r.sp&&r.od)?num(Math.round(r.sp/r.od))+"원":"—")},
       {h:"첫 라이브",k:r=>r.ws||"",c:r=>el("span",{class:"cx"},r.ws?짧은날(r.ws):"—")},
-      {h:"집행일",k:r=>r.days||0,c:r=>el("span",{class:"cx",style:LIVE.has(r.t)?"color:var(--ok)":""},r.days||0)},
+      {h:"집행일",k:r=>r.days||0,c:r=>el("span",{class:"cx",style:LIVE.has(r.t)?"color:color-mix(in srgb,var(--ok) 55%,var(--paper))":""},r.days||0)},
       {h:"글자수",k:r=>((DR[r.t]||{}).ch||0),c:r=>el("span",{class:"cx"},(DR[r.t]||{}).ch?DR[r.t].ch.toLocaleString():"—")});
     const 정렬=(ch==="meta"&&!지정)?열.findIndex(c=>c.h==="초반 ROAS"):열.findIndex(c=>/^(기간|피크달) ROAS/.test(c.h));
     host.append(table(열,rs,{sort:정렬,tie:(a,b)=>(b.nt||0)-(a.nt||0),w:{소재:240,상태:96,"기준 매체":62,"매체 판정":150,제품:100,"메인 소구":130,서브:200,"초반 ROAS":85,"누적 ROAS":85,"기간 ROAS":115,"피크달 ROAS":115,지출:80,매출:80,주문:60,CPA:80,"첫 라이브":80,집행일:70,글자수:70},low:r=>r.sp<(지정?KG.gm:(D.crit&&D.crit.today?Math.min(D.crit.today.m14,D.crit.today.mm,D.crit.today.mc):300000)),onrow:r=>{const d=DR[r.t]; if(d) 열기(d,r);}}));};
