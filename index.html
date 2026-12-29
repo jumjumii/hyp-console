@@ -5867,10 +5867,10 @@ function viewDrafts(){
   const pSel=D.drafts.some(d=>d.pd)?el("select",{},el("option",{value:""},"제품 전체"),
     ...Object.entries(D.drafts.reduce((a,d)=>{const k=제품(d.t);if(k)a[k]=(a[k]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]).map(([k,n])=>el("option",{value:k},k+" "+n+"편")),
     el("option",{value:"-"},"제품 모름")):null;
-  /* 기준 — 어느 매체의 지출·매출로 볼까. 「지출 많은 매체」는 소재마다 돈을 제일 많이 쓴 매체 하나로 본다.
+  /* 기준 — 어느 매체의 지출·매출로 볼까. 「상태 기준 매체」는 소재마다 상태(성공·보통·지출 적음)를 만든 값의 매체 하나로 본다(좋게 보는 쪽). 못 정하면 돈을 제일 많이 쓴 매체.
      ★「판정 창」 등급은 메타에서만 낸다. 매체마다 컷이 다를 수 있고 구글·틱톡은 판정 규칙을 적용해 본 적이 없다. */
   const MN={meta:"메타",google:"구글",tiktok:"틱톡"};
-  const chSel=el("select",{},...[["top","지출 많은 매체 기준"],["meta","메타 기준"],["google","구글 기준"],["tiktok","틱톡 기준"]]
+  const chSel=el("select",{},...[["top","상태 기준 매체"],["meta","메타 기준"],["google","구글 기준"],["tiktok","틱톡 기준"]]
                                  .map(([v,n])=>el("option",{value:v},n)));
   /* 성공한 매체 토글 — 켠 매체 중 하나라도 팀 기준을 넘긴 원고만 */
   const 켠=new Set();
@@ -5927,7 +5927,7 @@ function viewDrafts(){
   const PILL={성공:"p-run","상대 성공":"p-ok",보통:"p-dim",실패:"p-no",예산소진중:"p-wa","지출 적음":"p-dim","지출 모름":"p-dim"};
   const render=()=>{
     if(typeof 열린!=="undefined"&&열린) 닫기();   // 기간·검색을 바꾸면 열려 있던 세부칸은 옛 기준이라 닫는다
-    const ch=chSel.value, 지정=!!(기간.a||기간.b), 이름=ch==="top"?"지출 많은 매체":MN[ch];
+    const ch=chSel.value, 지정=!!(기간.a||기간.b), 이름=ch==="top"?"상태 기준 매체":MN[ch];
     /* 기간을 골랐으면 매체 판정도 그 기간 지출·매출로 다시 센다 */
     /* 고른 기간의 기준 — 달 단위 기준을 기간의 달 수만큼 곱한다. 컷·최소 지출은 기간 마지막 달의 확정 기준(진행 중인 달은 오늘 기준) */
     if(지정){ const C=D.crit||{blue:[D.cut,D.minsp||300000],today:{cut:D.cut,mm:D.minsp||300000},mon:{}};
@@ -5964,7 +5964,12 @@ function viewDrafts(){
       const per={meta:값들("meta"),google:값들("google"),tiktok:값들("tiktok")};
       const ts=new Set([...Object.keys(per.meta),...Object.keys(per.google),...Object.keys(per.tiktok)]);
       rs=[]; ts.forEach(t=>{ let best=null;
-        ["meta","google","tiktok"].forEach(c2=>{const v=per[c2][t]; if(v&&(!best||v.sp>best.v.sp)) best={c2,v};});
+        /* ★2026-12-29 기준 매체 = 상태를 만든 값의 매체(좋게 보는 쪽). 전체 기간은 판정이 정한 매체(d.bm), 기간을 고르면 그 기간 등급이 제일 높은 매체, 못 정하면 지출 많은 매체 */
+        const _bm=(!지정&&DR[t]&&DR[t].bm)||"", _rk=["지출 모름","지출 적음","예산소진중","실패","보통","상대 성공","성공"];
+        if(_bm&&per[_bm][t]) best={c2:_bm,v:per[_bm][t]};
+        else ["meta","google","tiktok"].forEach(c2=>{const v=per[c2][t]; if(!v) return;
+          const g=지정&&v.sp?_rk.indexOf(가름(v.sp,v.nt,isP(t))):0, bg=best?best.g:0;
+          if(!best||g>bg||(g===bg&&v.sp>best.v.sp)) best={c2,v,g};});
         if(best) rs.push(줄만들기(t,best.v,best.c2)); });
     } else { const V=값들(ch); rs=Object.keys(V).map(t=>줄만들기(t,V[t],ch)); }
     if(!(ch==="meta"&&!지정)) rs=rs.filter(x=>x.sp>0||x.nt>0);
@@ -5998,7 +6003,7 @@ function viewDrafts(){
       {h:"소재",l:1,k:r=>r.nm||r.t,c:r=>소재이름(r)},
       {h:"상태",tip:지정?"고른 기간의 지출·매출만으로 가른 등급":"소재 전체 판정(원고 없는 광고는 지출·매출로만 가름)",k:r=>순위.indexOf(등급(r)),
        c:r=>(!지정&&DR[r.t])?상태칸(DR[r.t]):el("span",{class:"pill "+PILL[등급(r)],title:DR[r.t]?"":"원고가 없는 광고 — 지출·매출로만 가른 등급"},등급(r))}];
-    if(ch==="top") 열.push({h:"기준 매체",tip:"이 소재가 돈을 제일 많이 쓴 매체",k:r=>r.매체,c:r=>el("span",{class:"cx"},MN[r.매체]||r.매체)});
+    if(ch==="top") 열.push({h:"기준 매체",tip:"상태를 만든 값의 매체(좋게 보는 쪽). 못 정하면 돈을 제일 많이 쓴 매체",k:r=>r.매체,c:r=>el("span",{class:"cx"},MN[r.매체]||r.매체)});
     열.push(
       {h:"매체 판정",tip:"팀 기준을 넘긴 매체 — 없으면 빈칸. 마우스를 올리면 매체별 성적",k:r=>매체성공(r.t).join(" "),c:r=>매체판정(r.t)},
       ...(pSel?[{h:"제품",k:r=>제품(r.t),c:r=>{const d=DR[r.t];return 제품(r.t)?el("span",{title:d&&d.pd2?"두 제품 이상에 집행됨 — 지출이 큰 쪽":""},제품(r.t)+(d&&d.pd2?" ＋":"")):"—";}}]:[]),
@@ -6015,7 +6020,7 @@ function viewDrafts(){
       {h:"주문",k:r=>r.od||0,c:r=>el("span",{class:"cx"},num(r.od||0))},
       {h:"CPA",k:r=>(r.sp&&r.od?r.sp/r.od:-1),c:r=>el("span",{class:"cx"},(r.sp&&r.od)?num(Math.round(r.sp/r.od))+"원":"—")},
       {h:"첫 라이브",k:r=>r.ws||"",c:r=>el("span",{class:"cx"},r.ws?짧은날(r.ws):"—")},
-      {h:"집행일",k:r=>r.days||0,c:r=>el("span",{class:"cx",style:LIVE.has(r.t)?"color:color-mix(in srgb,var(--ok) 55%,var(--paper))":""},r.days||0)},
+      {h:"집행일",k:r=>r.days||0,c:r=>el("span",{class:"cx",style:LIVE.has(r.t)?"color:color-mix(in srgb,var(--ok) 72%,var(--paper))":""},r.days||0)},
       {h:"글자수",k:r=>((DR[r.t]||{}).ch||0),c:r=>el("span",{class:"cx"},(DR[r.t]||{}).ch?DR[r.t].ch.toLocaleString():"—")});
     const 정렬=(ch==="meta"&&!지정)?열.findIndex(c=>c.h==="초반 ROAS"):열.findIndex(c=>/^(기간|피크달) ROAS/.test(c.h));
     host.append(table(열,rs,{sort:정렬,tie:(a,b)=>(b.nt||0)-(a.nt||0),w:{소재:240,상태:96,"기준 매체":62,"매체 판정":150,제품:100,"메인 소구":130,서브:200,"초반 ROAS":85,"누적 ROAS":85,"기간 ROAS":115,"피크달 ROAS":115,지출:80,매출:80,주문:60,CPA:80,"첫 라이브":80,집행일:70,글자수:70},low:r=>r.sp<(지정?KG.gm:(D.crit&&D.crit.today?Math.min(D.crit.today.m14,D.crit.today.mm,D.crit.today.mc):300000)),onrow:r=>{const d=DR[r.t]; if(d) 열기(d,r);}}));};
